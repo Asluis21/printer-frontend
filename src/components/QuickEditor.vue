@@ -174,6 +174,8 @@ watch(selectedIds, () => {
               :step="1"
               :disabled="loading"
               label="font size"
+              enforce-bounds
+              integer
               required
           />
         </FormField>
@@ -200,6 +202,8 @@ watch(selectedIds, () => {
                 :max="maxX"
                 :step="1"
                 :disabled="loading"
+                enforce-bounds
+                integer
                 required
             />
           </FormField>
@@ -216,6 +220,8 @@ watch(selectedIds, () => {
                 :max="maxY"
                 :step="1"
                 :disabled="loading"
+                enforce-bounds
+                integer
                 required
             />
           </FormField>

@@ -1,9 +1,13 @@
+
 <script setup lang="ts">
 import { nextTick, ref } from 'vue'
+
 import { FONTS, MAX_ITEMS } from '../services/printerService'
 import type { PrintEditor } from '../composables/usePrintEditor'
 import type { ActiveEditorSection } from '../types/printer'
+
 import QuickEditor from './QuickEditor.vue'
+import GridSettings from './printer/settings/GridSettings.vue'
 
 const props = defineProps<{
   editor: PrintEditor
@@ -30,13 +34,14 @@ const {
   addItem,
   removeItem,
   fillGrid,
-  clamp,
   overflows,
   changeCopies,
   onSubmit
 } = props.editor
 
 const formEl = ref<HTMLFormElement | null>(null)
+
+/* ---------- Text rotation ---------- */
 
 const directions = [
   { value: 1, label: '0°' },
@@ -45,12 +50,19 @@ const directions = [
   { value: 4, label: '270°' }
 ]
 
+/* ---------- Text selection ---------- */
+
 const isExpanded = (id: number) =>
     selectedIds.value.length === 1 &&
     selectedId.value === id
 
+/* ---------- Add text ---------- */
+
 const handleAdd = async () => {
-  if (loading.value || items.value.length >= MAX_ITEMS) return
+  if (
+      loading.value ||
+      items.value.length >= MAX_ITEMS
+  ) return
 
   addItem()
 
@@ -60,6 +72,8 @@ const handleAdd = async () => {
       .getElementById(`item-text-${selectedId.value}`)
       ?.focus()
 }
+
+/* ---------- Fill grid ---------- */
 
 const handleFillGrid = () => {
   if (loading.value) return
@@ -164,50 +178,6 @@ const onInvalid = async (event: Event) => {
     handlingInvalid = false
   }
 }
-
-const updateGridValue = (
-    field: 'cols' | 'rows',
-    event: Event
-) => {
-  const input = event.target as HTMLInputElement
-
-  // Allow an empty field temporarily while typing.
-  if (input.value === '' && !input.validity.badInput) {
-    return
-  }
-
-  const value = input.valueAsNumber
-
-  if (!Number.isFinite(value)) {
-    input.value = String(grid[field])
-    return
-  }
-
-  const normalized = clamp(
-      Math.round(value),
-      1,
-      10
-  )
-
-  grid[field] = normalized
-
-  input.value = String(normalized)
-}
-
-const restoreGridValue = (
-    field: 'cols' | 'rows',
-    event: FocusEvent
-) => {
-  const input = event.target as HTMLInputElement
-
-  input.value = String(grid[field])
-}
-
-const onGridKeydown = (event: KeyboardEvent) => {
-  if (event.key === '-') {
-    event.preventDefault()
-  }
-}
 </script>
 
 <template>
@@ -236,13 +206,21 @@ const onGridKeydown = (event: KeyboardEvent) => {
           data-section="text"
       >
 
+        <!-- Section header -->
+
         <div class="section-head">
-          <h2 class="section-title">Text elements</h2>
+
+          <h2 class="section-title">
+            Text elements
+          </h2>
 
           <span class="count">
-            {{ items.length }} / {{ MAX_ITEMS }}
-          </span>
+                        {{ items.length }} / {{ MAX_ITEMS }}
+                    </span>
+
         </div>
+
+        <!-- Add text -->
 
         <button
             type="button"
@@ -253,6 +231,8 @@ const onGridKeydown = (event: KeyboardEvent) => {
           + Add text
         </button>
 
+        <!-- Text elements -->
+
         <ol class="items">
 
           <li
@@ -261,9 +241,11 @@ const onGridKeydown = (event: KeyboardEvent) => {
               :data-item-id="item.id"
               class="item"
               :class="{
-              selected: isSelected(item.id)
-            }"
+                            selected: isSelected(item.id)
+                        }"
           >
+
+            <!-- Item header -->
 
             <div class="item-head">
 
@@ -272,30 +254,39 @@ const onGridKeydown = (event: KeyboardEvent) => {
                   class="item-toggle"
                   :aria-expanded="isExpanded(item.id)"
                   @click="selectItem(
-                  item.id,
-                  $event.metaKey || $event.ctrlKey
-                )"
+                                    item.id,
+                                    $event.metaKey || $event.ctrlKey
+                                )"
               >
 
-                <span class="item-number">
-                  {{ String(index + 1).padStart(2, '0') }}
-                </span>
+                                <span class="item-number">
+                                    {{
+                                    String(index + 1)
+                                        .padStart(2, '0')
+                                  }}
+                                </span>
 
                 <span class="item-summary">
 
-                  <strong class="item-name">
-                    {{ item.text || `Text ${index + 1}` }}
-                  </strong>
+                                    <strong class="item-name">
+                                        {{
+                                        item.text ||
+                                        `Text ${index + 1}`
+                                      }}
+                                    </strong>
 
-                  <span class="item-meta">
-                    {{ item.font }} · {{ item.fontSize }} pt
-                  </span>
+                                    <span class="item-meta">
+                                        {{ item.font }} ·
+                                        {{ item.fontSize }} pt
+                                    </span>
 
-                </span>
+                                </span>
 
                 <svg
                     class="chevron"
-                    :class="{ expanded: isExpanded(item.id) }"
+                    :class="{
+                                        expanded: isExpanded(item.id)
+                                    }"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -327,7 +318,10 @@ const onGridKeydown = (event: KeyboardEvent) => {
                 class="item-properties"
             >
 
+              <!-- Content -->
+
               <label class="field">
+
                 <span>Content</span>
 
                 <input
@@ -337,12 +331,17 @@ const onGridKeydown = (event: KeyboardEvent) => {
                     required
                     :placeholder="`Text ${index + 1}`"
                 />
+
               </label>
 
+              <!-- Font family -->
+
               <label class="field">
+
                 <span>Font family</span>
 
                 <select v-model="item.font">
+
                   <option
                       v-for="font in FONTS"
                       :key="font"
@@ -350,10 +349,15 @@ const onGridKeydown = (event: KeyboardEvent) => {
                   >
                     {{ font }}
                   </option>
+
                 </select>
+
               </label>
 
+              <!-- Font size -->
+
               <label class="field">
+
                 <span>Font size (pt)</span>
 
                 <input
@@ -363,11 +367,15 @@ const onGridKeydown = (event: KeyboardEvent) => {
                     max="200"
                     required
                 />
+
               </label>
+
+              <!-- Position -->
 
               <div class="item-grid">
 
                 <label class="field">
+
                   <span>X (dots)</span>
 
                   <input
@@ -377,9 +385,11 @@ const onGridKeydown = (event: KeyboardEvent) => {
                       :max="maxX"
                       required
                   />
+
                 </label>
 
                 <label class="field">
+
                   <span>Y (dots)</span>
 
                   <input
@@ -389,14 +399,18 @@ const onGridKeydown = (event: KeyboardEvent) => {
                       :max="maxY"
                       required
                   />
+
                 </label>
 
               </div>
 
               <span class="hint">
-                Position:
-                {{ toMm(item.x) }} × {{ toMm(item.y) }} mm
-              </span>
+                                Position:
+                                {{ toMm(item.x) }} ×
+                                {{ toMm(item.y) }} mm
+                            </span>
+
+              <!-- Rotation -->
 
               <div class="field">
 
@@ -409,9 +423,12 @@ const onGridKeydown = (event: KeyboardEvent) => {
                       :key="direction.value"
                       type="button"
                       :class="{
-                      active: item.dir === direction.value
-                    }"
-                      :aria-pressed="item.dir === direction.value"
+                                            active:
+                                                item.dir === direction.value
+                                        }"
+                      :aria-pressed="
+                                            item.dir === direction.value
+                                        "
                       @click="item.dir = direction.value"
                   >
                     {{ direction.label }}
@@ -423,6 +440,8 @@ const onGridKeydown = (event: KeyboardEvent) => {
 
             </div>
 
+            <!-- Overflow warning -->
+
             <p
                 v-if="overflows(item.id)"
                 class="warning"
@@ -433,6 +452,8 @@ const onGridKeydown = (event: KeyboardEvent) => {
           </li>
 
         </ol>
+
+        <!-- Multiple selection hint -->
 
         <p
             v-if="selectedIds.length > 1"
@@ -451,77 +472,11 @@ const onGridKeydown = (event: KeyboardEvent) => {
           class="section"
           data-section="grid"
       >
-
-        <h2 class="section-title">Grid settings</h2>
-
-        <p class="hint">
-          Automatically distribute texts across the label.
-        </p>
-
-        <div class="grid-fields">
-
-          <label class="field">
-            <span>Columns</span>
-
-            <input
-                type="number"
-                :value="grid.cols"
-                min="1"
-                max="10"
-                step="1"
-                required
-                :disabled="loading"
-                @input="updateGridValue('cols', $event)"
-                @blur="restoreGridValue('cols', $event)"
-                @keydown="onGridKeydown"
-            />
-          </label>
-
-          <label class="field">
-            <span>Rows</span>
-
-            <input
-                type="number"
-                :value="grid.rows"
-                min="1"
-                max="10"
-                step="1"
-                required
-                :disabled="loading"
-                @input="updateGridValue('rows', $event)"
-                @blur="restoreGridValue('rows', $event)"
-                @keydown="onGridKeydown"
-            />
-          </label>
-
-        </div>
-
-        <div class="grid-result">
-
-          <strong>{{ gridCount }}</strong>
-
-          <span>Text elements</span>
-
-        </div>
-
-        <button
-            type="button"
-            class="btn primary full-width"
-            @click="handleFillGrid"
-        >
-          Fill label
-        </button>
-
-        <p class="hint">
-          Up to 10 rows and 10 columns,
-          with a maximum of {{ MAX_ITEMS }} texts.
-          Existing content is preserved in order
-          when possible.
-        </p>
-
+        <GridSettings
+            :editor="editor"
+            @apply="handleFillGrid"
+        />
       </div>
-
-      <!-- COPIES SETTINGS -->
 
       <!-- COPIES SETTINGS -->
 
@@ -530,6 +485,7 @@ const onGridKeydown = (event: KeyboardEvent) => {
           class="section"
           data-section="copies"
       >
+
         <h2 class="section-title">
           Copies settings
         </h2>
@@ -538,7 +494,10 @@ const onGridKeydown = (event: KeyboardEvent) => {
           Choose how many identical labels to print.
         </p>
 
-        <label class="field" for="copies">
+        <label
+            class="field"
+            for="copies"
+        >
           Number of copies
         </label>
 
@@ -576,6 +535,7 @@ const onGridKeydown = (event: KeyboardEvent) => {
         <p class="hint">
           Maximum 99 copies per print job.
         </p>
+
       </div>
 
     </fieldset>
@@ -584,16 +544,22 @@ const onGridKeydown = (event: KeyboardEvent) => {
 </template>
 
 <style scoped>
+/* ---------- Form ---------- */
+
 fieldset {
   border: 0;
   padding: 0;
   margin: 0;
+
   min-width: 0;
 }
+
+/* ---------- Sections ---------- */
 
 .section {
   display: flex;
   flex-direction: column;
+
   gap: var(--panel-gap);
 }
 
@@ -603,29 +569,38 @@ fieldset {
 
 .section-head {
   display: flex;
+
   align-items: center;
   justify-content: space-between;
+
   gap: 8px;
 }
 
 .count {
   font-family: var(--mono);
   color: var(--text);
+
   font-size: 11px;
 }
+
+/* ---------- Add text ---------- */
 
 .add-button {
   border-style: dashed;
   color: var(--accent);
 }
 
+/* ---------- Text items ---------- */
+
 .items {
   list-style: none;
+
   margin: 0;
   padding: 0;
 
   display: flex;
   flex-direction: column;
+
   gap: var(--space-1);
 }
 
@@ -643,41 +618,60 @@ fieldset {
   background: var(--accent-bg);
 }
 
+/* ---------- Item header ---------- */
+
 .item-head {
   display: flex;
+
   align-items: center;
+
   gap: 5px;
 }
 
 .item-toggle {
   flex: 1;
+
   display: flex;
+
   align-items: center;
+
   text-align: left;
+
   gap: 8px;
+
   min-width: 0;
+
   color: var(--text-h);
   background: transparent;
+
   border: 0;
+
   padding: 4px 0;
 }
 
 .item-number {
   color: var(--accent);
+
   font: 11px var(--mono);
 }
 
+/* ---------- Item summary ---------- */
+
 .item-summary {
   min-width: 0;
+
   flex: 1;
+
   display: flex;
   flex-direction: column;
+
   gap: 3px;
 }
 
 .item-name,
 .item-meta {
   overflow: hidden;
+
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -689,13 +683,18 @@ fieldset {
 
 .item-meta {
   font-size: var(--font-xs);
+
   color: var(--text);
 }
+
+/* ---------- Expand icon ---------- */
 
 .chevron {
   width: 14px;
   height: 14px;
+
   flex-shrink: 0;
+
   transition: transform 0.15s;
 }
 
@@ -703,14 +702,21 @@ fieldset {
   transform: rotate(180deg);
 }
 
+/* ---------- Remove icon ---------- */
+
 .icon-button {
   width: 26px;
   height: 26px;
+
   flex-shrink: 0;
+
   border: 0;
   border-radius: 4px;
+
   background: transparent;
+
   color: var(--text);
+
   font-size: 18px;
 }
 
@@ -722,6 +728,8 @@ fieldset {
 .icon-button:disabled {
   opacity: 0.35;
 }
+
+/* ---------- Item properties ---------- */
 
 .item-properties {
   display: flex;
@@ -735,23 +743,34 @@ fieldset {
   border-top: 1px solid var(--border);
 }
 
-.item-grid,
-.grid-fields {
+/* ---------- Position fields ---------- */
+
+.item-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+
   gap: 8px;
 }
 
+/* ---------- Rotation ---------- */
+
 .segmented {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+
+  grid-template-columns:
+        repeat(4, minmax(0, 1fr));
+
   gap: 4px;
 }
 
 .segmented button {
   padding: 7px 4px;
+
   background: var(--control-bg);
   color: var(--text);
+
   border: 1px solid var(--border);
   border-radius: 5px;
 }
@@ -759,38 +778,24 @@ fieldset {
 .segmented button.active {
   background: var(--accent);
   color: var(--accent-ink);
+
   border-color: var(--accent);
 }
 
-.grid-result {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 20px 10px;
-  background: var(--workspace);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-}
-
-.grid-result strong {
-  font: 32px var(--mono);
-  color: var(--accent);
-}
-
-.grid-result span {
-  font-size: 12px;
-  color: var(--text);
-}
+/* ---------- Copies stepper ---------- */
 
 .stepper {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) 40px;
+
+  grid-template-columns:
+        40px minmax(0, 1fr) 40px;
+
   gap: 6px;
 }
 
 .stepper input {
   text-align: center;
+
   appearance: textfield;
 }
 
@@ -802,8 +807,10 @@ fieldset {
 .stepper button {
   background: var(--control-bg);
   color: var(--text-h);
+
   border: 1px solid var(--border);
   border-radius: 6px;
+
   font-size: 18px;
 }
 
@@ -811,20 +818,29 @@ fieldset {
   opacity: 0.4;
 }
 
+/* ---------- Multiple selection ---------- */
+
 .selection-hint {
   padding: 8px;
+
   background: var(--accent-bg);
+
   border-radius: 5px;
 }
 
+/* ---------- Overflow warning ---------- */
+
 .warning {
   margin-top: 8px;
+
   color: var(--danger);
+
   font-size: 11px;
 }
+
+/* ---------- Status ---------- */
 
 .status {
   margin-top: var(--space-2);
 }
-
 </style>

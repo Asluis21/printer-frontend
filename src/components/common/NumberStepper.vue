@@ -18,6 +18,8 @@ const props = withDefaults(
       readonly?: boolean
       invalid?: boolean
       label?: string
+      enforceBounds?: boolean
+      integer?: boolean
     }>(),
     {
       step: 1,
@@ -95,6 +97,8 @@ const changeValue = (direction: -1 | 1) => {
         :disabled="disabled"
         :readonly="readonly"
         :invalid="invalid"
+        :enforce-bounds="enforceBounds"
+        :integer="integer"
         @update:model-value="updateValue"
     />
 
