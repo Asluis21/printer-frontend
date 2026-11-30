@@ -1298,6 +1298,7 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
 }
 
 /* ---------- Header ---------- */
@@ -1330,13 +1331,16 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
 .canvas-workspace {
   display: grid;
 
-  grid-template-columns:
-    36px minmax(0, 1fr);
+  grid-template-columns: 36px minmax(0, 1fr);
+  grid-template-rows: 28px minmax(0, 1fr);
 
-  grid-template-rows:
-    28px minmax(0, auto);
+  width: 100%;
+  height: calc(65vh + 28px);
 
   min-width: 0;
+  min-height: 0;
+
+  box-sizing: border-box;
 
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -1352,7 +1356,6 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
 
   overflow: auto;
 
-  max-height: 65vh;
   min-width: 0;
   min-height: 0;
 
