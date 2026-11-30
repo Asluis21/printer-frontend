@@ -12,6 +12,7 @@ import {
 import type { PrintEditor } from '../composables/usePrintEditor'
 import type { EditorItem, Box } from '../types/printer'
 import { DOTS_PER_MM } from '../services/printerService'
+import { BaseButton } from './ui'
 
 const props = defineProps<{
   editor: PrintEditor
@@ -1192,14 +1193,46 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
 
       </div>
 
-      <button
-          type="button"
-          class="btn small ghost"
-          title="Fit label to workspace width"
-          @click="fitWidth"
-      >
-        Fit width
-      </button>
+      <div class="preview-toolbar">
+
+        <div class="zoom-controls">
+
+          <button
+              type="button"
+              class="zoom-button"
+              aria-label="Zoom out"
+              :disabled="zoom <= MIN_ZOOM"
+              @click="changeZoom(-25)"
+          >
+            −
+          </button>
+
+          <span class="zoom-value">
+            {{ zoom }}%
+        </span>
+
+          <button
+              type="button"
+              class="zoom-button"
+              aria-label="Zoom in"
+              :disabled="zoom >= MAX_ZOOM"
+              @click="changeZoom(25)"
+          >
+            +
+          </button>
+
+        </div>
+
+        <BaseButton
+            variant="ghost"
+            size="sm"
+            title="Fit label to workspace width"
+            @click="fitWidth"
+        >
+          Fit width
+        </BaseButton>
+
+      </div>
 
     </div>
 

@@ -1,0 +1,88 @@
+/* ==================================================
+   BASE FORM CONTROLS
+   ================================================== */
+
+.base-control {
+    display: block;
+
+    width: 100%;
+    min-width: 0;
+    min-height: 30px;
+
+    box-sizing: border-box;
+
+    margin: 0;
+    padding: 5px 8px;
+
+    font-family: var(--sans);
+    font-size: var(--font-md, 13px);
+    font-weight: 400;
+
+    line-height: 1.4;
+
+    color: var(--text-h);
+    background: transparent;
+
+    border: 0;
+    border-bottom: 1px solid var(--input-border);
+    border-radius: 0;
+
+    outline: none;
+    box-shadow: none;
+
+    transition:
+            border-color 0.15s ease,
+            background-color 0.15s ease;
+}
+
+/* ---------- Hover ---------- */
+
+.base-control:hover:not(:disabled) {
+    border-bottom-color: var(--text);
+}
+
+/* ---------- Focus ---------- */
+
+.base-control:focus {
+    border-bottom-color: var(--accent);
+
+    outline: none;
+    box-shadow: none;
+}
+
+/* ---------- Placeholder ---------- */
+
+.base-control::placeholder {
+    color: var(--muted);
+    opacity: 1;
+}
+
+/* ---------- Disabled ---------- */
+
+.base-control:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* ---------- Readonly ---------- */
+
+.base-control[readonly] {
+    cursor: default;
+}
+
+/* ---------- Invalid ---------- */
+
+.base-control.is-invalid {
+    border-bottom-color: var(--danger);
+}
+
+/* ---------- Select ---------- */
+
+select.base-control {
+    cursor: pointer;
+}
+
+select.base-control option {
+    color: var(--text-h);
+    background: var(--control-bg);
+}
