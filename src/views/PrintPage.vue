@@ -1,17 +1,30 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
+
+/* ---------- Components ---------- */
 
 import PageHeader from '../components/PageHeader.vue'
 import PrintForm from '../components/PrintForm.vue'
 import LabelPreview from '../components/LabelPreview.vue'
 import PrintHistory from '../components/PrintHistory.vue'
 import TextFormatting from '../components/TextFormatting.vue'
-import { usePrintEditor } from '../composables/usePrintEditor'
 import ToastNotification from '../components/ToastNotification.vue'
 
-import type {
-  ActiveEditorSection
-} from '../types/printer'
+import ElementToolbar
+  from '../components/printer/toolbar/ElementToolbar.vue'
+
+/* ---------- Composables ---------- */
+
+import { usePrintEditor } from '../composables/usePrintEditor'
+
+/* ---------- Services ---------- */
+
+import { MAX_ITEMS } from '../services/printerService'
+
+/* ---------- Types ---------- */
+
+import type { LabelElementType } from '../types/label'
+import type { ActiveEditorSection } from '../types/printer'
 
 /* ---------- Shared editor state ---------- */
 
@@ -25,8 +38,10 @@ const {
   items,
   copies,
   selectedIds,
+  selectedId,
   selected,
-  status
+  status,
+  addItem
 } = editor
 
 /* ---------- Navigation ---------- */
@@ -44,6 +59,42 @@ const panelName = computed(() =>
           copies: 'Copies settings'
         }[activeSection.value])
 )
+
+/* ---------- Element insertion ---------- */
+
+const canAddText = computed(() =>
+    items.value.length < MAX_ITEMS
+)
+
+const handleInsertElement = async (
+    type: LabelElementType | 'icon'
+) => {
+  if (loading.value) return
+
+  switch (type) {
+
+    case 'text': {
+      if (!canAddText.value) return
+
+      addItem()
+
+      activeSection.value = 'text'
+
+      await nextTick()
+
+      document
+          .getElementById(
+              `item-text-${selectedId.value}`
+          )
+          ?.focus()
+
+      break
+    }
+
+    default:
+      break
+  }
+}
 </script>
 
 <template>
@@ -94,6 +145,12 @@ const panelName = computed(() =>
           class="preview-panel"
           aria-label="Label design workspace"
       >
+
+        <ElementToolbar
+            :disabled="loading"
+            :can-add-text="canAddText"
+            @insert="handleInsertElement"
+        />
 
         <LabelPreview
             :editor="editor"
@@ -202,6 +259,21 @@ const panelName = computed(() =>
   scrollbar-color: var(--border) transparent;
 }
 
+/* ---------- Panel layouts ---------- */
+
+.configuration-panel,
+.preview-panel {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--space-2);
+}
+
+.configuration-panel > *,
+.preview-panel > * {
+  flex-shrink: 0;
+}
+
 /* ---------- Status bar ---------- */
 
 .status-bar {
@@ -277,21 +349,5 @@ const panelName = computed(() =>
   .preview-panel {
     grid-row: 1;
   }
-}
-
-.configuration-panel {
-  display: flex;
-  flex-direction: column;
-
-  gap: var(--space-2);
-
-  min-width: 0;
-  min-height: 0;
-
-  overflow: auto;
-}
-
-.configuration-panel > * {
-  flex-shrink: 0;
 }
 </style>

@@ -139,7 +139,44 @@ export const icons = {
         'M12 16V3',
         'm7 8 5-5 5 5',
         'M4 16v5h16v-5'
-    ]
+    ],
+
+    qr: [
+        'M3 3h7v7H3z',
+        'M14 3h7v7h-7z',
+        'M3 14h7v7H3z',
+        'M6 6h1v1H6z',
+        'M17 6h1v1h-1z',
+        'M6 17h1v1H6z',
+        'M14 14h3v3h-3z',
+        'M21 14v3h-2',
+        'M14 21h3v-2',
+        'M21 21h-1'
+    ],
+
+    datamatrix: [
+        'M3 3v18h18',
+        'M3 3h3',
+        'M9 3h3',
+        'M15 3h3',
+        'M21 3v3',
+        'M21 9v3',
+        'M21 15v3',
+        'M7 7h3v3H7z',
+        'M14 7h3v3h-3z',
+        'M7 14h3v3H7z',
+        'M14 14h3v3h-3z'
+    ],
+
+    image: [
+        'M3 3h18v18H3z',
+        'M8 7a2 2 0 1 0 0 4 2 2 0 1 0 0-4',
+        'm21 15-5-5L5 21'
+    ],
+
+    symbol: [
+        'M12 2 15 9l7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z'
+    ],
 } as const
 
 export type IconName = keyof typeof icons
