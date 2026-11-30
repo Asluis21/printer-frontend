@@ -5,10 +5,7 @@ import { nextTick } from 'vue'
 import type { PrintEditor } from '../../../composables/usePrintEditor'
 import { MAX_ITEMS } from '../../../services/printerService'
 
-import {
-  BaseButton,
-  BaseIcon
-} from '../../ui'
+import { BaseButton } from '../../ui'
 
 import TextItemCard from './TextItemCard.vue'
 
@@ -74,24 +71,18 @@ const handleAdd = async () => {
 
     <!-- Add text -->
 
+    <!-- Add text -->
+
     <BaseButton
         variant="ghost"
-        class="full-width add-button"
+        class="full-width"
         :disabled="
-                loading ||
-                items.length >= MAX_ITEMS
-            "
+        loading ||
+        items.length >= MAX_ITEMS
+    "
         @click="handleAdd"
     >
-      <template #prefix>
-        <BaseIcon
-            name="plus"
-            :size="14"
-        />
-      </template>
-
-      Add text
-
+      + Add text
     </BaseButton>
 
     <!-- Text elements -->
@@ -168,10 +159,11 @@ const handleAdd = async () => {
 
 /* ---------- Add text ---------- */
 
-.add-button.btn {
-  border-style: dashed;
-
+.add-button.btn:hover:not(:disabled) {
   color: var(--accent);
+
+  border-color: var(--accent-border);
+  background: var(--accent-bg);
 }
 
 /* ---------- Items ---------- */
