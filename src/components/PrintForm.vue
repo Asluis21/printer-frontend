@@ -1,13 +1,20 @@
 
 <script setup lang="ts">
-import { nextTick, ref } from 'vue'
+import { nextTick, onMounted, onUnmounted, ref } from 'vue'
 
-import { FONTS, MAX_ITEMS } from '../services/printerService'
 import type { PrintEditor } from '../composables/usePrintEditor'
 import type { ActiveEditorSection } from '../types/printer'
 
 import QuickEditor from './QuickEditor.vue'
-import GridSettings from './printer/settings/GridSettings.vue'
+
+import GridSettings
+  from './printer/settings/GridSettings.vue'
+
+import CopiesSettings
+  from './printer/settings/CopiesSettings.vue'
+
+import TextSettings
+  from './printer/settings/TextSettings.vue'
 
 const props = defineProps<{
   editor: PrintEditor
@@ -20,58 +27,15 @@ const activeSection = defineModel<ActiveEditorSection>(
 
 const {
   items,
-  copies,
-  selectedId,
-  selectedIds,
   loading,
   grid,
   gridCount,
-  maxX,
-  maxY,
-  toMm,
-  isSelected,
   selectItem,
-  addItem,
-  removeItem,
   fillGrid,
-  overflows,
-  changeCopies,
   onSubmit
 } = props.editor
 
 const formEl = ref<HTMLFormElement | null>(null)
-
-/* ---------- Text rotation ---------- */
-
-const directions = [
-  { value: 1, label: '0°' },
-  { value: 2, label: '90°' },
-  { value: 3, label: '180°' },
-  { value: 4, label: '270°' }
-]
-
-/* ---------- Text selection ---------- */
-
-const isExpanded = (id: number) =>
-    selectedIds.value.length === 1 &&
-    selectedId.value === id
-
-/* ---------- Add text ---------- */
-
-const handleAdd = async () => {
-  if (
-      loading.value ||
-      items.value.length >= MAX_ITEMS
-  ) return
-
-  addItem()
-
-  await nextTick()
-
-  document
-      .getElementById(`item-text-${selectedId.value}`)
-      ?.focus()
-}
 
 /* ---------- Fill grid ---------- */
 
@@ -106,24 +70,41 @@ const handleFillGrid = () => {
 
 /* ---------- Keyboard shortcuts ---------- */
 
+const onGlobalKeydown = (e: KeyboardEvent) => {
+  if (
+      e.key !== 'Enter' ||
+      e.isComposing ||
+      !(e.metaKey || e.ctrlKey)
+  ) return
+
+  e.preventDefault()
+
+  if (e.repeat || loading.value) return
+
+  formEl.value?.requestSubmit()
+}
+
 const onFormKeydown = (e: KeyboardEvent) => {
-  if (e.key !== 'Enter' || e.isComposing) return
-
-  if (e.metaKey || e.ctrlKey) {
-    e.preventDefault()
-
-    if (!loading.value) {
-      formEl.value?.requestSubmit()
-    }
-
-    return
-  }
+  if (
+      e.key !== 'Enter' ||
+      e.isComposing ||
+      e.metaKey ||
+      e.ctrlKey
+  ) return
 
   // Avoid accidental printing while editing text.
   if (e.target instanceof HTMLInputElement) {
     e.preventDefault()
   }
 }
+
+onMounted(() => {
+  window.addEventListener('keydown', onGlobalKeydown, true)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', onGlobalKeydown, true)
+})
 
 /* ---------- Validation of collapsed fields ---------- */
 
@@ -191,285 +172,28 @@ const onInvalid = async (event: Event) => {
 
     <fieldset :disabled="loading">
 
-      <!-- QUICK EDIT -->
+      <!-- Quick edit -->
 
       <QuickEditor
           v-if="activeSection === null"
           :editor="editor"
       />
 
-      <!-- TEXT SETTINGS -->
+      <!-- Text settings -->
 
       <div
           v-show="activeSection === 'text'"
-          class="section"
           data-section="text"
       >
-
-        <!-- Section header -->
-
-        <div class="section-head">
-
-          <h2 class="section-title">
-            Text elements
-          </h2>
-
-          <span class="count">
-                        {{ items.length }} / {{ MAX_ITEMS }}
-                    </span>
-
-        </div>
-
-        <!-- Add text -->
-
-        <button
-            type="button"
-            class="btn ghost full-width add-button"
-            :disabled="items.length >= MAX_ITEMS"
-            @click="handleAdd"
-        >
-          + Add text
-        </button>
-
-        <!-- Text elements -->
-
-        <ol class="items">
-
-          <li
-              v-for="(item, index) in items"
-              :key="item.id"
-              :data-item-id="item.id"
-              class="item"
-              :class="{
-                            selected: isSelected(item.id)
-                        }"
-          >
-
-            <!-- Item header -->
-
-            <div class="item-head">
-
-              <button
-                  type="button"
-                  class="item-toggle"
-                  :aria-expanded="isExpanded(item.id)"
-                  @click="selectItem(
-                                    item.id,
-                                    $event.metaKey || $event.ctrlKey
-                                )"
-              >
-
-                                <span class="item-number">
-                                    {{
-                                    String(index + 1)
-                                        .padStart(2, '0')
-                                  }}
-                                </span>
-
-                <span class="item-summary">
-
-                                    <strong class="item-name">
-                                        {{
-                                        item.text ||
-                                        `Text ${index + 1}`
-                                      }}
-                                    </strong>
-
-                                    <span class="item-meta">
-                                        {{ item.font }} ·
-                                        {{ item.fontSize }} pt
-                                    </span>
-
-                                </span>
-
-                <svg
-                    class="chevron"
-                    :class="{
-                                        expanded: isExpanded(item.id)
-                                    }"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    aria-hidden="true"
-                >
-                  <path d="m6 9 6 6 6-6" />
-                </svg>
-
-              </button>
-
-              <button
-                  type="button"
-                  class="icon-button"
-                  title="Remove text"
-                  :aria-label="`Remove text ${index + 1}`"
-                  :disabled="items.length <= 1"
-                  @click="removeItem(item.id)"
-              >
-                ×
-              </button>
-
-            </div>
-
-            <!-- Keep fields mounted for native validation -->
-
-            <div
-                v-show="isExpanded(item.id)"
-                class="item-properties"
-            >
-
-              <!-- Content -->
-
-              <label class="field">
-
-                <span>Content</span>
-
-                <input
-                    :id="`item-text-${item.id}`"
-                    v-model="item.text"
-                    type="text"
-                    required
-                    :placeholder="`Text ${index + 1}`"
-                />
-
-              </label>
-
-              <!-- Font family -->
-
-              <label class="field">
-
-                <span>Font family</span>
-
-                <select v-model="item.font">
-
-                  <option
-                      v-for="font in FONTS"
-                      :key="font"
-                      :value="font"
-                  >
-                    {{ font }}
-                  </option>
-
-                </select>
-
-              </label>
-
-              <!-- Font size -->
-
-              <label class="field">
-
-                <span>Font size (pt)</span>
-
-                <input
-                    v-model.number="item.fontSize"
-                    type="number"
-                    min="4"
-                    max="200"
-                    required
-                />
-
-              </label>
-
-              <!-- Position -->
-
-              <div class="item-grid">
-
-                <label class="field">
-
-                  <span>X (dots)</span>
-
-                  <input
-                      v-model.number="item.x"
-                      type="number"
-                      min="0"
-                      :max="maxX"
-                      required
-                  />
-
-                </label>
-
-                <label class="field">
-
-                  <span>Y (dots)</span>
-
-                  <input
-                      v-model.number="item.y"
-                      type="number"
-                      min="0"
-                      :max="maxY"
-                      required
-                  />
-
-                </label>
-
-              </div>
-
-              <span class="hint">
-                                Position:
-                                {{ toMm(item.x) }} ×
-                                {{ toMm(item.y) }} mm
-                            </span>
-
-              <!-- Rotation -->
-
-              <div class="field">
-
-                <span>Rotation</span>
-
-                <div class="segmented">
-
-                  <button
-                      v-for="direction in directions"
-                      :key="direction.value"
-                      type="button"
-                      :class="{
-                                            active:
-                                                item.dir === direction.value
-                                        }"
-                      :aria-pressed="
-                                            item.dir === direction.value
-                                        "
-                      @click="item.dir = direction.value"
-                  >
-                    {{ direction.label }}
-                  </button>
-
-                </div>
-
-              </div>
-
-            </div>
-
-            <!-- Overflow warning -->
-
-            <p
-                v-if="overflows(item.id)"
-                class="warning"
-            >
-              Text may extend outside the label.
-            </p>
-
-          </li>
-
-        </ol>
-
-        <!-- Multiple selection hint -->
-
-        <p
-            v-if="selectedIds.length > 1"
-            class="hint selection-hint"
-        >
-          {{ selectedIds.length }} texts selected.
-          Close Text settings to edit them together.
-        </p>
-
+        <TextSettings
+            :editor="editor"
+        />
       </div>
 
-      <!-- GRID SETTINGS -->
+      <!-- Grid settings -->
 
       <div
           v-show="activeSection === 'grid'"
-          class="section"
           data-section="grid"
       >
         <GridSettings
@@ -478,64 +202,15 @@ const onInvalid = async (event: Event) => {
         />
       </div>
 
-      <!-- COPIES SETTINGS -->
+      <!-- Copies settings -->
 
       <div
           v-show="activeSection === 'copies'"
-          class="section"
           data-section="copies"
       >
-
-        <h2 class="section-title">
-          Copies settings
-        </h2>
-
-        <p class="hint">
-          Choose how many identical labels to print.
-        </p>
-
-        <label
-            class="field"
-            for="copies"
-        >
-          Number of copies
-        </label>
-
-        <div class="stepper">
-
-          <button
-              type="button"
-              aria-label="Decrease copies"
-              :disabled="copies <= 1"
-              @click="changeCopies(-1)"
-          >
-            −
-          </button>
-
-          <input
-              id="copies"
-              v-model.number="copies"
-              type="number"
-              min="1"
-              max="99"
-              required
-          />
-
-          <button
-              type="button"
-              aria-label="Increase copies"
-              :disabled="copies >= 99"
-              @click="changeCopies(1)"
-          >
-            +
-          </button>
-
-        </div>
-
-        <p class="hint">
-          Maximum 99 copies per print job.
-        </p>
-
+        <CopiesSettings
+            :editor="editor"
+        />
       </div>
 
     </fieldset>
@@ -544,303 +219,12 @@ const onInvalid = async (event: Event) => {
 </template>
 
 <style scoped>
-/* ---------- Form ---------- */
-
 fieldset {
   border: 0;
+
   padding: 0;
   margin: 0;
 
   min-width: 0;
-}
-
-/* ---------- Sections ---------- */
-
-.section {
-  display: flex;
-  flex-direction: column;
-
-  gap: var(--panel-gap);
-}
-
-.section-title {
-  margin: 0;
-}
-
-.section-head {
-  display: flex;
-
-  align-items: center;
-  justify-content: space-between;
-
-  gap: 8px;
-}
-
-.count {
-  font-family: var(--mono);
-  color: var(--text);
-
-  font-size: 11px;
-}
-
-/* ---------- Add text ---------- */
-
-.add-button {
-  border-style: dashed;
-  color: var(--accent);
-}
-
-/* ---------- Text items ---------- */
-
-.items {
-  list-style: none;
-
-  margin: 0;
-  padding: 0;
-
-  display: flex;
-  flex-direction: column;
-
-  gap: var(--space-1);
-}
-
-.item {
-  background: var(--workspace);
-
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-
-  padding: var(--space-2);
-}
-
-.item.selected {
-  border-color: var(--accent);
-  background: var(--accent-bg);
-}
-
-/* ---------- Item header ---------- */
-
-.item-head {
-  display: flex;
-
-  align-items: center;
-
-  gap: 5px;
-}
-
-.item-toggle {
-  flex: 1;
-
-  display: flex;
-
-  align-items: center;
-
-  text-align: left;
-
-  gap: 8px;
-
-  min-width: 0;
-
-  color: var(--text-h);
-  background: transparent;
-
-  border: 0;
-
-  padding: 4px 0;
-}
-
-.item-number {
-  color: var(--accent);
-
-  font: 11px var(--mono);
-}
-
-/* ---------- Item summary ---------- */
-
-.item-summary {
-  min-width: 0;
-
-  flex: 1;
-
-  display: flex;
-  flex-direction: column;
-
-  gap: 3px;
-}
-
-.item-name,
-.item-meta {
-  overflow: hidden;
-
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.item-name {
-  font-size: var(--font-md);
-  font-weight: var(--font-medium);
-}
-
-.item-meta {
-  font-size: var(--font-xs);
-
-  color: var(--text);
-}
-
-/* ---------- Expand icon ---------- */
-
-.chevron {
-  width: 14px;
-  height: 14px;
-
-  flex-shrink: 0;
-
-  transition: transform 0.15s;
-}
-
-.chevron.expanded {
-  transform: rotate(180deg);
-}
-
-/* ---------- Remove icon ---------- */
-
-.icon-button {
-  width: 26px;
-  height: 26px;
-
-  flex-shrink: 0;
-
-  border: 0;
-  border-radius: 4px;
-
-  background: transparent;
-
-  color: var(--text);
-
-  font-size: 18px;
-}
-
-.icon-button:hover:not(:disabled) {
-  color: var(--danger);
-  background: var(--danger-bg);
-}
-
-.icon-button:disabled {
-  opacity: 0.35;
-}
-
-/* ---------- Item properties ---------- */
-
-.item-properties {
-  display: flex;
-  flex-direction: column;
-
-  gap: var(--space-2);
-
-  padding-top: var(--space-2);
-  margin-top: var(--space-2);
-
-  border-top: 1px solid var(--border);
-}
-
-/* ---------- Position fields ---------- */
-
-.item-grid {
-  display: grid;
-
-  grid-template-columns:
-        repeat(2, minmax(0, 1fr));
-
-  gap: 8px;
-}
-
-/* ---------- Rotation ---------- */
-
-.segmented {
-  display: grid;
-
-  grid-template-columns:
-        repeat(4, minmax(0, 1fr));
-
-  gap: 4px;
-}
-
-.segmented button {
-  padding: 7px 4px;
-
-  background: var(--control-bg);
-  color: var(--text);
-
-  border: 1px solid var(--border);
-  border-radius: 5px;
-}
-
-.segmented button.active {
-  background: var(--accent);
-  color: var(--accent-ink);
-
-  border-color: var(--accent);
-}
-
-/* ---------- Copies stepper ---------- */
-
-.stepper {
-  display: grid;
-
-  grid-template-columns:
-        40px minmax(0, 1fr) 40px;
-
-  gap: 6px;
-}
-
-.stepper input {
-  text-align: center;
-
-  appearance: textfield;
-}
-
-.stepper input::-webkit-inner-spin-button,
-.stepper input::-webkit-outer-spin-button {
-  appearance: none;
-}
-
-.stepper button {
-  background: var(--control-bg);
-  color: var(--text-h);
-
-  border: 1px solid var(--border);
-  border-radius: 6px;
-
-  font-size: 18px;
-}
-
-.stepper button:disabled {
-  opacity: 0.4;
-}
-
-/* ---------- Multiple selection ---------- */
-
-.selection-hint {
-  padding: 8px;
-
-  background: var(--accent-bg);
-
-  border-radius: 5px;
-}
-
-/* ---------- Overflow warning ---------- */
-
-.warning {
-  margin-top: 8px;
-
-  color: var(--danger);
-
-  font-size: 11px;
-}
-
-/* ---------- Status ---------- */
-
-.status {
-  margin-top: var(--space-2);
 }
 </style>
