@@ -1,4 +1,9 @@
 export const icons = {
+    reset: [
+        'M3 12a9 9 0 1 0 9-9 9 9 0 0 0-6.4 2.6L3 8',
+        'M3 3v5h5'
+    ],
+
     plus: [
         'M12 5v14',
         'M5 12h14'
@@ -128,6 +133,12 @@ export const icons = {
         'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20',
         'M12 11v6',
         'M12 7h.01'
+    ],
+
+    upload: [
+        'M12 16V3',
+        'm7 8 5-5 5 5',
+        'M4 16v5h16v-5'
     ]
 } as const
 

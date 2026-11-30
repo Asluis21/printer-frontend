@@ -1,7 +1,22 @@
+
 <script setup lang="ts">
 import { computed } from 'vue'
+
 import type { PrintEditor } from '../composables/usePrintEditor'
 import type { PreviewTextStyle } from '../types/printer'
+
+import { DEFAULT_TEXT_STYLE } from '../utils/labelElements'
+
+import {
+  BaseCard,
+  BaseButton,
+  BaseIcon
+} from './ui'
+
+import {
+  ToggleButton,
+  ColorPicker
+} from './common'
 
 const props = defineProps<{
   editor: PrintEditor
@@ -13,13 +28,7 @@ const {
   loading
 } = props.editor
 
-/* ---------- Default formatting ---------- */
-
-const defaultStyle: PreviewTextStyle = {
-  italic: false,
-  underline: false,
-  color: '#111111'
-}
+/* ---------- Formatting state ---------- */
 
 const canEdit = computed(() =>
     !loading.value &&
@@ -28,7 +37,7 @@ const canEdit = computed(() =>
 )
 
 const formatting = computed(() =>
-    selected.value?.style ?? defaultStyle
+    selected.value?.style ?? DEFAULT_TEXT_STYLE
 )
 
 /* ---------- Supported bold fonts ---------- */
@@ -57,9 +66,12 @@ const canToggleBold = computed(() => {
   if (!font || !canEdit.value) return false
 
   return Boolean(
-      boldFonts[font] || regularFonts[font]
+      boldFonts[font] ||
+      regularFonts[font]
   )
 })
+
+/* ---------- Bold formatting ---------- */
 
 const toggleBold = () => {
   const item = selected.value
@@ -75,7 +87,7 @@ const toggleBold = () => {
   }
 }
 
-/* ---------- Preview formatting ---------- */
+/* ---------- Text formatting ---------- */
 
 const updateFormatting = (
     changes: Partial<PreviewTextStyle>
@@ -85,44 +97,10 @@ const updateFormatting = (
   if (!item || !canEdit.value) return
 
   item.style = {
-    ...defaultStyle,
+    ...DEFAULT_TEXT_STYLE,
     ...item.style,
     ...changes
   }
-}
-
-const toggleItalic = () => {
-  updateFormatting({
-    italic: !formatting.value.italic
-  })
-}
-
-const toggleUnderline = () => {
-  updateFormatting({
-    underline: !formatting.value.underline
-  })
-}
-
-/* ---------- Text colors ---------- */
-
-const colors = [
-  { name: 'Black', value: '#111111' },
-  { name: 'Gray', value: '#64748b' },
-  { name: 'Red', value: '#dc2626' },
-  { name: 'Orange', value: '#ea580c' },
-  { name: 'Green', value: '#16a34a' },
-  { name: 'Blue', value: '#2563eb' },
-  { name: 'Purple', value: '#9333ea' }
-]
-
-const changeColor = (color: string) => {
-  updateFormatting({ color })
-}
-
-const onCustomColor = (event: Event) => {
-  const input = event.target as HTMLInputElement
-
-  changeColor(input.value)
 }
 
 /* ---------- Reset formatting ---------- */
@@ -139,13 +117,13 @@ const resetFormatting = () => {
   }
 
   item.style = {
-    ...defaultStyle
+    ...DEFAULT_TEXT_STYLE
   }
 }
 </script>
 
 <template>
-  <section class="card formatting-card">
+  <BaseCard class="formatting-card">
 
     <!-- Header -->
 
@@ -153,16 +131,11 @@ const resetFormatting = () => {
 
       <div class="formatting-heading">
 
-        <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.7"
-            stroke-linecap="round"
-            aria-hidden="true"
-        >
-          <path d="M4 6h16M12 6v14M8 20h8M4 6v3M20 6v3" />
-        </svg>
+        <BaseIcon
+            name="text"
+            :size="15"
+            class="heading-icon"
+        />
 
         <h2 class="section-title">
           Text formatting
@@ -170,30 +143,24 @@ const resetFormatting = () => {
 
       </div>
 
-      <button
-          type="button"
+      <BaseButton
+          variant="ghost"
+          size="sm"
           class="reset-button"
           title="Reset formatting"
           :disabled="!canEdit"
           @click="resetFormatting"
       >
-
-        <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.7"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-        >
-          <path d="M3 12a9 9 0 1 0 9-9 9 9 0 0 0-6.4 2.6L3 8" />
-          <path d="M3 3v5h5" />
-        </svg>
+        <template #prefix>
+          <BaseIcon
+              name="reset"
+              :size="12"
+          />
+        </template>
 
         Reset
 
-      </button>
+      </BaseButton>
 
     </div>
 
@@ -205,60 +172,52 @@ const resetFormatting = () => {
 
       <div class="format-buttons">
 
-        <!-- Bold -->
-
-        <button
-            type="button"
-            class="format-button bold-button"
-            :class="{ active: isBold }"
-            :aria-pressed="isBold"
-            aria-label="Bold"
-            :title="
-            canToggleBold
-              ? 'Bold'
-              : 'No alternative bold or regular font available'
-          "
+        <ToggleButton
+            :model-value="isBold"
             :disabled="!canToggleBold"
-            @click="toggleBold"
+            label="Bold"
+            @update:model-value="toggleBold"
         >
-          B
-        </button>
+          <strong class="bold-symbol">
+            B
+          </strong>
+        </ToggleButton>
 
-        <!-- Italic -->
-
-        <button
-            type="button"
-            class="format-button italic-button"
-            :class="{ active: formatting.italic }"
-            :aria-pressed="formatting.italic"
-            aria-label="Italic"
-            title="Italic — preview only"
+        <ToggleButton
+            :model-value="formatting.italic"
             :disabled="!canEdit"
-            @click="toggleItalic"
+            label="Italic"
+            @update:model-value="
+                        updateFormatting({
+                            italic: $event
+                        })
+                    "
         >
-          I
-        </button>
+          <i class="italic-symbol">
+            I
+          </i>
+        </ToggleButton>
 
-        <!-- Underline -->
-
-        <button
-            type="button"
-            class="format-button underline-button"
-            :class="{ active: formatting.underline }"
-            :aria-pressed="formatting.underline"
-            aria-label="Underline"
-            title="Underline — preview only"
+        <ToggleButton
+            :model-value="formatting.underline"
             :disabled="!canEdit"
-            @click="toggleUnderline"
+            label="Underline"
+            @update:model-value="
+                        updateFormatting({
+                            underline: $event
+                        })
+                    "
         >
-          U
-        </button>
+          <u class="underline-symbol">
+            U
+          </u>
+        </ToggleButton>
 
       </div>
 
     </div>
 
-    <!-- Colors -->
+    <!-- Text colors -->
 
     <div class="formatting-group">
 
@@ -267,81 +226,53 @@ const resetFormatting = () => {
         <h3>Text color</h3>
 
         <span class="color-value">
-          {{ formatting.color.toUpperCase() }}
-        </span>
+                    {{ formatting.color.toUpperCase() }}
+                </span>
 
       </div>
 
-      <div class="color-palette">
-
-        <button
-            v-for="color in colors"
-            :key="color.value"
-            type="button"
-            class="color-button"
-            :class="{
-            active: formatting.color === color.value
-          }"
-            :style="{
-            backgroundColor: color.value
-          }"
-            :aria-label="color.name"
-            :aria-pressed="formatting.color === color.value"
-            :title="color.name"
-            :disabled="!canEdit"
-            @click="changeColor(color.value)"
-        >
-
-          <svg
-              v-if="formatting.color === color.value"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-          >
-            <path d="m5 12 4 4L19 6" />
-          </svg>
-
-        </button>
-
-      </div>
-
-      <!-- Custom color -->
-
-      <label class="custom-color">
-
-        <input
-            type="color"
-            :value="formatting.color"
-            :disabled="!canEdit"
-            @input="onCustomColor"
-        />
-
-        <span>Custom color</span>
-
-      </label>
+      <ColorPicker
+          :model-value="formatting.color"
+          :disabled="!canEdit"
+          label="Text color"
+          @update:model-value="
+                    updateFormatting({
+                        color: $event
+                    })
+                "
+      />
 
     </div>
 
-    <p v-if="!canEdit && !loading" class="hint">
+    <!-- Selection hint -->
+
+    <p
+        v-if="!canEdit && !loading"
+        class="hint"
+    >
       Select one text to change its formatting.
     </p>
 
+    <!-- Printer compatibility -->
+
     <p class="hint">
-      Italic, underline and colors are preview-only.
+      Printer support for italic, underline
+      and color has not been verified.
     </p>
 
-  </section>
+  </BaseCard>
 </template>
 
 <style scoped>
+/* ---------- Layout ---------- */
+
 .formatting-card {
   display: flex;
   flex-direction: column;
+
   gap: var(--panel-gap);
+
+  min-width: 0;
 }
 
 /* ---------- Header ---------- */
@@ -350,7 +281,9 @@ const resetFormatting = () => {
 .formatting-heading,
 .color-header {
   display: flex;
+
   align-items: center;
+
   gap: var(--space-2);
 }
 
@@ -363,10 +296,7 @@ const resetFormatting = () => {
   min-width: 0;
 }
 
-.formatting-heading svg {
-  width: 15px;
-  height: 15px;
-  flex-shrink: 0;
+.heading-icon {
   color: var(--accent);
 }
 
@@ -376,30 +306,29 @@ const resetFormatting = () => {
 
 /* ---------- Reset ---------- */
 
-.reset-button {
+.reset-button.btn {
   display: inline-flex;
+
   align-items: center;
+
   gap: var(--space-1);
 
   min-height: var(--control-height-sm);
+
   padding: 0 var(--space-1);
 
   color: var(--text);
+
   background: transparent;
 
   border: 0;
-  border-radius: var(--radius-sm);
 
   font-size: var(--font-xs);
 }
 
-.reset-button svg {
-  width: 12px;
-  height: 12px;
-}
-
-.reset-button:hover:not(:disabled) {
+.reset-button.btn:hover:not(:disabled) {
   color: var(--accent);
+
   background: var(--accent-bg);
 }
 
@@ -410,144 +339,57 @@ const resetFormatting = () => {
   flex-direction: column;
 
   gap: var(--space-2);
+
   padding-top: var(--space-2);
 
   border-top: 1px solid var(--border);
 }
 
 .formatting-group h3 {
+  margin: 0;
+
   color: var(--text);
 
   font-size: var(--font-xs);
-  font-weight: var(--font-medium);
+
+  font-weight: var(--font-medium, 500);
 }
 
 /* ---------- Text styles ---------- */
 
 .format-buttons {
   display: flex;
+
   gap: var(--space-1);
 }
 
-.format-button {
-  display: grid;
-  place-items: center;
-
-  width: var(--control-height);
-  height: var(--control-height);
-
-  padding: 0;
-
-  color: var(--text-h);
-  background: var(--control-bg);
-
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-
-  font-size: var(--font-lg);
-
-  transition: background var(--transition);
-}
-
-.format-button:hover:not(:disabled) {
-  background: var(--hover-bg);
-}
-
-.format-button.active {
-  color: var(--accent);
-  background: var(--accent-bg);
-  border-color: var(--accent);
-}
-
-.bold-button {
+.bold-symbol {
   font-weight: 700;
 }
 
-.italic-button {
+.italic-symbol {
   font-family: Georgia, serif;
+
   font-style: italic;
 }
 
-.underline-button {
+.underline-symbol {
   text-decoration: underline;
+
   text-underline-offset: 2px;
 }
 
-/* ---------- Colors ---------- */
+.bold-symbol,
+.italic-symbol,
+.underline-symbol {
+  font-size: var(--font-lg);
+}
+
+/* ---------- Color information ---------- */
 
 .color-value {
   color: var(--text);
+
   font: var(--font-xs) var(--mono);
-}
-
-.color-palette {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.color-button {
-  display: grid;
-  place-items: center;
-
-  width: 26px;
-  height: 26px;
-
-  padding: 0;
-
-  color: #ffffff;
-
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-}
-
-.color-button:hover:not(:disabled) {
-  outline: 1px solid var(--text);
-}
-
-.color-button.active {
-  outline: 1px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.color-button svg {
-  width: 13px;
-  height: 13px;
-}
-
-/* ---------- Custom color ---------- */
-
-.custom-color {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-
-  min-height: var(--control-height);
-  padding: var(--space-1) var(--space-2);
-
-  color: var(--text);
-  background: var(--control-bg);
-
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-
-  font-size: var(--font-sm);
-}
-
-.custom-color input {
-  width: 24px;
-  height: 20px;
-
-  padding: 0;
-
-  border: 0;
-  background: transparent;
-
-  cursor: pointer;
-}
-
-button:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
 }
 </style>

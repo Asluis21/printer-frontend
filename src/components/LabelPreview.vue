@@ -21,6 +21,8 @@ import {
   BaseTooltip
 } from './ui'
 
+import { KeyboardShortcut } from './common'
+
 const props = defineProps<{
   editor: PrintEditor
 }>()
@@ -1170,52 +1172,52 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
 
     <!-- Preview toolbar -->
 
-      <div class="preview-toolbar">
+    <div class="preview-toolbar">
 
-        <div class="zoom-controls">
+      <div class="zoom-controls">
 
-          <BaseIconButton
-              icon="minus"
-              label="Zoom out"
-              class="zoom-button"
-              :disabled="zoom <= MIN_ZOOM"
-              @click="changeZoom(-25)"
-          />
+        <BaseIconButton
+            icon="minus"
+            label="Zoom out"
+            class="zoom-button"
+            :disabled="zoom <= MIN_ZOOM"
+            @click="changeZoom(-25)"
+        />
 
-          <span class="zoom-value">
+        <span class="zoom-value">
             {{ zoom }}%
         </span>
 
-          <BaseIconButton
-              icon="plus"
-              label="Zoom in"
-              class="zoom-button"
-              :disabled="zoom >= MAX_ZOOM"
-              @click="changeZoom(25)"
-          />
-
-        </div>
-
-        <BaseTooltip
-            id="fit-width-tooltip"
-            text="Fit label to workspace width"
-            placement="top"
-        >
-          <template #default="{ describedBy }">
-
-            <BaseButton
-                variant="ghost"
-                size="sm"
-                :aria-describedby="describedBy"
-                @click="fitWidth"
-            >
-              Fit width
-            </BaseButton>
-
-          </template>
-        </BaseTooltip>
+        <BaseIconButton
+            icon="plus"
+            label="Zoom in"
+            class="zoom-button"
+            :disabled="zoom >= MAX_ZOOM"
+            @click="changeZoom(25)"
+        />
 
       </div>
+
+      <BaseTooltip
+          id="fit-width-tooltip"
+          text="Fit label to workspace width"
+          placement="top"
+      >
+        <template #default="{ describedBy }">
+
+          <BaseButton
+              variant="ghost"
+              size="sm"
+              :aria-describedby="describedBy"
+              @click="fitWidth"
+          >
+            Fit width
+          </BaseButton>
+
+        </template>
+      </BaseTooltip>
+
+    </div>
 
     <!-- Selection status -->
 
@@ -1248,21 +1250,25 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
 
     <div class="preview-help">
 
-      <span>
-        <kbd>Double-click</kbd> Edit text
-      </span>
+    <span>
+        <KeyboardShortcut>Double-click</KeyboardShortcut>
+        Edit text
+    </span>
 
       <span>
-        <kbd>Drag</kbd> Move
-      </span>
+        <KeyboardShortcut>Drag</KeyboardShortcut>
+        Move
+    </span>
 
       <span>
-        <kbd>Cmd / Ctrl</kbd> Multi-select
-      </span>
+        <KeyboardShortcut>Cmd / Ctrl</KeyboardShortcut>
+        Multi-select
+    </span>
 
       <span>
-        <kbd>Cmd / Ctrl + Scroll</kbd> Zoom
-      </span>
+        <KeyboardShortcut>Cmd / Ctrl + Scroll</KeyboardShortcut>
+        Zoom
+    </span>
 
     </div>
 
@@ -1767,6 +1773,7 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
 
 .preview-help {
   display: flex;
+
   align-items: center;
   justify-content: center;
 
@@ -1774,22 +1781,17 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
 
   gap: 8px 14px;
 
-  font-size: 11px;
+  font-size: var(--font-xs, 11px);
 
   color: var(--text);
 }
 
-kbd {
-  display: inline-block;
+.preview-help > span {
+  display: inline-flex;
 
-  padding: 3px 5px;
+  align-items: center;
 
-  background: var(--control-bg);
-
-  border: 1px solid var(--border);
-  border-radius: 4px;
-
-  font: 10px var(--mono);
+  gap: var(--space-1, 4px);
 }
 
 /* ---------- Request ---------- */
