@@ -30,6 +30,7 @@ const {
   addItem,
   removeItem,
   fillGrid,
+  clamp,
   overflows,
   changeCopies,
   onSubmit
@@ -161,6 +162,50 @@ const onInvalid = async (event: Event) => {
   } finally {
     reportingInvalid = false
     handlingInvalid = false
+  }
+}
+
+const updateGridValue = (
+    field: 'cols' | 'rows',
+    event: Event
+) => {
+  const input = event.target as HTMLInputElement
+
+  // Allow an empty field temporarily while typing.
+  if (input.value === '' && !input.validity.badInput) {
+    return
+  }
+
+  const value = input.valueAsNumber
+
+  if (!Number.isFinite(value)) {
+    input.value = String(grid[field])
+    return
+  }
+
+  const normalized = clamp(
+      Math.round(value),
+      1,
+      10
+  )
+
+  grid[field] = normalized
+
+  input.value = String(normalized)
+}
+
+const restoreGridValue = (
+    field: 'cols' | 'rows',
+    event: FocusEvent
+) => {
+  const input = event.target as HTMLInputElement
+
+  input.value = String(grid[field])
+}
+
+const onGridKeydown = (event: KeyboardEvent) => {
+  if (event.key === '-') {
+    event.preventDefault()
   }
 }
 </script>
@@ -419,9 +464,16 @@ const onInvalid = async (event: Event) => {
             <span>Columns</span>
 
             <input
-                v-model.number="grid.cols"
                 type="number"
-                step="any"
+                :value="grid.cols"
+                min="1"
+                max="10"
+                step="1"
+                required
+                :disabled="loading"
+                @input="updateGridValue('cols', $event)"
+                @blur="restoreGridValue('cols', $event)"
+                @keydown="onGridKeydown"
             />
           </label>
 
@@ -429,9 +481,16 @@ const onInvalid = async (event: Event) => {
             <span>Rows</span>
 
             <input
-                v-model.number="grid.rows"
                 type="number"
-                step="any"
+                :value="grid.rows"
+                min="1"
+                max="10"
+                step="1"
+                required
+                :disabled="loading"
+                @input="updateGridValue('rows', $event)"
+                @blur="restoreGridValue('rows', $event)"
+                @keydown="onGridKeydown"
             />
           </label>
 

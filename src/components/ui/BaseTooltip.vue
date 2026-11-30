@@ -14,6 +14,11 @@ withDefaults(
     }
 )
 
+const onClick = () => {
+  dismissed.value = true
+  focused.value = false
+}
+
 const hovered = ref(false)
 const focused = ref(false)
 const dismissed = ref(false)
@@ -35,11 +40,15 @@ const onPointerLeave = () => {
   hovered.value = false
 }
 
-const onFocusIn = () => {
-  if (!hovered.value && !focused.value) {
-    dismissed.value = false
-  }
+const onFocusIn = (event: FocusEvent) => {
+  const target = event.target
 
+  if (
+      !(target instanceof HTMLElement) ||
+      !target.matches(':focus-visible')
+  ) return
+
+  dismissed.value = false
   focused.value = true
 }
 
@@ -71,6 +80,7 @@ const onEscape = (event: KeyboardEvent) => {
         @focusin="onFocusIn"
         @focusout="onFocusOut"
         @keydown.esc="onEscape"
+        @click.capture="onClick"
     >
         <slot
             :describedBy="disabled ? undefined : id"

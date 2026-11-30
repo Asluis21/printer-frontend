@@ -1,7 +1,25 @@
+
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue'
+
 import { FONTS, MAX_ITEMS } from '../services/printerService'
 import type { PrintEditor } from '../composables/usePrintEditor'
+
+import {
+  BaseButton,
+  BaseInput,
+  BaseNumberInput,
+  BaseSelect,
+  BaseBadge
+} from './ui'
+
+import {
+  FormField,
+  NumberStepper
+} from './common'
+
+import RotationSelector
+  from './printer/properties/RotationSelector.vue'
 
 const props = defineProps<{
   editor: PrintEditor
@@ -21,18 +39,20 @@ const {
   updateSelectedText
 } = props.editor
 
-const bulkText = ref('')
-const textInput = ref<HTMLInputElement | null>(null)
+/* ---------- Local state ---------- */
 
-const directions = [
-  { value: 1, label: '0°' },
-  { value: 2, label: '90°' },
-  { value: 3, label: '180°' },
-  { value: 4, label: '270°' }
-]
+const bulkText = ref('')
+
+const textInput =
+    ref<InstanceType<typeof BaseInput> | null>(null)
+
+/* ---------- Add text ---------- */
 
 const handleAdd = async () => {
-  if (loading.value || items.value.length >= MAX_ITEMS) return
+  if (
+      loading.value ||
+      items.value.length >= MAX_ITEMS
+  ) return
 
   addItem()
 
@@ -41,17 +61,7 @@ const handleAdd = async () => {
   textInput.value?.focus()
 }
 
-const changeFontSize = (delta: number) => {
-  if (!selected.value || loading.value) return
-
-  selected.value.fontSize = Math.min(
-      200,
-      Math.max(
-          4,
-          (Number(selected.value.fontSize) || 12) + delta
-      )
-  )
-}
+/* ---------- Multiple selection ---------- */
 
 const applyBulkText = () => {
   if (
@@ -61,6 +71,7 @@ const applyBulkText = () => {
   ) return
 
   updateSelectedText(bulkText.value)
+
   bulkText.value = ''
 }
 
@@ -72,104 +83,104 @@ watch(selectedIds, () => {
 <template>
   <section class="quick-editor">
 
-    <div class="quick-header">
-      <h2 class="section-title">Quick edit</h2>
+    <!-- Header -->
 
-      <span class="selection-count">
+    <div class="quick-header">
+
+      <h2 class="section-title">
+        Quick edit
+      </h2>
+
+      <BaseBadge variant="accent">
         {{ selectedIds.length }} selected
-      </span>
+      </BaseBadge>
+
     </div>
 
-    <button
-        type="button"
-        class="btn ghost full-width"
-        :disabled="loading || items.length >= MAX_ITEMS"
+    <!-- Add text -->
+
+    <BaseButton
+        variant="ghost"
+        class="full-width"
+        :disabled="
+                loading ||
+                items.length >= MAX_ITEMS
+            "
         @click="handleAdd"
     >
       + Add text
-    </button>
+    </BaseButton>
 
     <!-- Single selection -->
 
     <template v-if="selectedIds.length === 1 && selected">
 
+      <!-- Text content -->
+
       <div class="tool-group">
 
-        <div class="group-header">
-          <h3>Text content</h3>
-          <span>Text {{ selectedIndex + 1 }}</span>
-        </div>
-
-        <input
-            ref="textInput"
-            v-model="selected.text"
-            type="text"
-            aria-label="Text content"
-            placeholder="Enter text"
-            required
+        <FormField
+            input-id="quick-text-content"
+            label="Text content"
             :disabled="loading"
-        />
+        >
+          <template #meta>
+                        <span class="field-meta">
+                            Text {{ selectedIndex + 1 }}
+                        </span>
+          </template>
+
+          <BaseInput
+              id="quick-text-content"
+              ref="textInput"
+              v-model="selected.text"
+              placeholder="Enter text"
+              :disabled="loading"
+              required
+          />
+        </FormField>
 
       </div>
+
+      <!-- Typography -->
 
       <div class="tool-group">
 
         <h3>Typography</h3>
 
-        <label class="field">
-          <span>Font family</span>
-
-          <select
+        <FormField
+            input-id="quick-font-family"
+            label="Font family"
+            :disabled="loading"
+        >
+          <BaseSelect
+              id="quick-font-family"
               v-model="selected.font"
-              :disabled="loading"
-          >
-            <option
-                v-for="font in FONTS"
-                :key="font"
-                :value="font"
-            >
-              {{ font }}
-            </option>
-          </select>
-        </label>
-
-        <label for="quick-size">Font size (pt)</label>
-
-        <div class="font-size">
-
-          <button
-              type="button"
-              class="tool-button"
-              aria-label="Decrease font size"
-              :disabled="loading || selected.fontSize <= 4"
-              @click="changeFontSize(-1)"
-          >
-            −
-          </button>
-
-          <input
-              id="quick-size"
-              v-model.number="selected.fontSize"
-              type="number"
-              min="4"
-              max="200"
-              required
+              :options="FONTS"
               :disabled="loading"
           />
+        </FormField>
 
-          <button
-              type="button"
-              class="tool-button"
-              aria-label="Increase font size"
-              :disabled="loading || selected.fontSize >= 200"
-              @click="changeFontSize(1)"
-          >
-            +
-          </button>
-
-        </div>
+        <FormField
+            input-id="quick-font-size"
+            label="Font size (pt)"
+            :disabled="loading"
+        >
+          <NumberStepper
+              id="quick-font-size"
+              v-model="selected.fontSize"
+              :min="4"
+              :max="200"
+              :step="1"
+              :disabled="loading"
+              label="font size"
+              required
+          />
+        </FormField>
 
       </div>
+
+      <!-- Position -->
 
       <div class="tool-group">
 
@@ -177,60 +188,56 @@ watch(selectedIds, () => {
 
         <div class="position-grid">
 
-          <label class="field">
-            <span>X (dots)</span>
-
-            <input
-                v-model.number="selected.x"
-                type="number"
-                min="0"
+          <FormField
+              input-id="quick-position-x"
+              label="X (dots)"
+              :disabled="loading"
+          >
+            <BaseNumberInput
+                id="quick-position-x"
+                v-model="selected.x"
+                :min="0"
                 :max="maxX"
-                required
+                :step="1"
                 :disabled="loading"
+                required
             />
-          </label>
+          </FormField>
 
-          <label class="field">
-            <span>Y (dots)</span>
-
-            <input
-                v-model.number="selected.y"
-                type="number"
-                min="0"
+          <FormField
+              input-id="quick-position-y"
+              label="Y (dots)"
+              :disabled="loading"
+          >
+            <BaseNumberInput
+                id="quick-position-y"
+                v-model="selected.y"
+                :min="0"
                 :max="maxY"
-                required
+                :step="1"
                 :disabled="loading"
+                required
             />
-          </label>
+          </FormField>
 
         </div>
 
       </div>
+
+      <!-- Rotation -->
 
       <div class="tool-group">
 
         <h3>Rotation</h3>
 
-        <div class="rotation-buttons">
-
-          <button
-              v-for="direction in directions"
-              :key="direction.value"
-              type="button"
-              class="tool-button"
-              :class="{
-              active: selected.dir === direction.value
-            }"
-              :aria-pressed="selected.dir === direction.value"
-              :disabled="loading"
-              @click="selected.dir = direction.value"
-          >
-            {{ direction.label }}
-          </button>
-
-        </div>
+        <RotationSelector
+            v-model="selected.dir"
+            :disabled="loading"
+        />
 
       </div>
+
+      <!-- Overflow warning -->
 
       <p
           v-if="overflows(selected.id)"
@@ -239,14 +246,19 @@ watch(selectedIds, () => {
         This text may extend outside the label.
       </p>
 
-      <button
-          type="button"
-          class="remove-button"
-          :disabled="loading || items.length <= 1"
+      <!-- Remove text -->
+
+      <BaseButton
+          variant="danger"
+          class="remove-button full-width"
+          :disabled="
+                    loading ||
+                    items.length <= 1
+                "
           @click="removeItem(selected.id)"
       >
         Remove text
-      </button>
+      </BaseButton>
 
     </template>
 
@@ -263,29 +275,35 @@ watch(selectedIds, () => {
           {{ selectedIds.length }} selected texts.
         </p>
 
-        <label class="field">
-          <span>Shared text</span>
-
-          <input
+        <FormField
+            input-id="quick-bulk-text"
+            label="Shared text"
+            :disabled="loading"
+        >
+          <BaseInput
+              id="quick-bulk-text"
               v-model="bulkText"
-              type="text"
               placeholder="Enter new text"
               :disabled="loading"
               @keydown.enter.stop.prevent="applyBulkText"
           />
-        </label>
+        </FormField>
 
-        <button
-            type="button"
-            class="btn primary full-width"
-            :disabled="loading || !bulkText.trim()"
+        <BaseButton
+            variant="primary"
+            class="full-width"
+            :disabled="
+                        loading ||
+                        !bulkText.trim()
+                    "
             @click="applyBulkText"
         >
           Apply to selected
-        </button>
+        </BaseButton>
 
         <p class="hint">
-          Font, size, position and rotation will be preserved.
+          Font, size, position and rotation
+          will be preserved.
         </p>
 
       </div>
@@ -296,9 +314,13 @@ watch(selectedIds, () => {
 
     <div v-else class="empty-selection">
 
-      <span class="empty-icon">T</span>
+            <span class="empty-icon">
+                T
+            </span>
 
-      <strong>No text selected</strong>
+      <strong>
+        No text selected
+      </strong>
 
       <p class="hint">
         Select a text on the label to edit its properties.
@@ -311,18 +333,27 @@ watch(selectedIds, () => {
 </template>
 
 <style scoped>
+/* ---------- Layout ---------- */
+
 .quick-editor {
   display: flex;
   flex-direction: column;
+
   gap: var(--panel-gap);
+
+  min-width: 0;
 }
 
-.quick-header,
-.group-header {
+/* ---------- Header ---------- */
+
+.quick-header {
   display: flex;
+
   align-items: center;
   justify-content: space-between;
+
   flex-wrap: wrap;
+
   gap: var(--space-2);
 }
 
@@ -334,51 +365,25 @@ watch(selectedIds, () => {
 
 .tool-group {
   gap: var(--space-2);
+
   padding-top: var(--space-2);
 }
 
-.group-header span {
+.field-meta {
   color: var(--accent);
+
   font-size: var(--font-xs);
-}
-
-/* ---------- Font size ---------- */
-
-.font-size {
-  display: grid;
-
-  grid-template-columns:
-    var(--control-height)
-    minmax(0, 1fr)
-    var(--control-height);
-
-  gap: var(--space-1);
-}
-
-.font-size input {
-  text-align: center;
-  appearance: textfield;
-}
-
-.font-size input::-webkit-inner-spin-button,
-.font-size input::-webkit-outer-spin-button {
-  appearance: none;
 }
 
 /* ---------- Position ---------- */
 
 .position-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+
   gap: var(--space-2);
-}
-
-/* ---------- Rotation ---------- */
-
-.rotation-buttons {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-1);
 }
 
 /* ---------- Remove action ---------- */
@@ -387,6 +392,7 @@ watch(selectedIds, () => {
   min-height: var(--control-height);
 
   color: var(--danger);
+
   background: transparent;
 
   border: 1px solid var(--border);
@@ -397,6 +403,7 @@ watch(selectedIds, () => {
 
 .remove-button:hover:not(:disabled) {
   background: var(--danger-bg);
+
   border-color: var(--danger);
 }
 
@@ -408,11 +415,13 @@ watch(selectedIds, () => {
 
 .warning {
   color: var(--danger);
+
   background: var(--danger-bg);
 
   padding: var(--space-2);
 
   border-radius: var(--radius-sm);
+
   font-size: var(--font-sm);
 }
 
@@ -421,6 +430,7 @@ watch(selectedIds, () => {
 .empty-selection {
   display: flex;
   flex-direction: column;
+
   align-items: center;
 
   text-align: center;
@@ -431,12 +441,14 @@ watch(selectedIds, () => {
 
 .empty-icon {
   display: grid;
+
   place-items: center;
 
   width: 36px;
   height: 36px;
 
   color: var(--accent);
+
   background: var(--accent-bg);
 
   border: 1px dashed var(--accent);

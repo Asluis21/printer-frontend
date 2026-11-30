@@ -1,4 +1,7 @@
+
 <script setup lang="ts">
+import { ref } from 'vue'
+
 type InputType =
     | 'text'
     | 'search'
@@ -29,15 +32,42 @@ const emit = defineEmits<{
   'update:modelValue': [value: string]
 }>()
 
+const inputEl = ref<HTMLInputElement | null>(null)
+
+/* ---------- Update value ---------- */
+
 const onInput = (event: Event) => {
   const target = event.target as HTMLInputElement
 
   emit('update:modelValue', target.value)
 }
+
+/* ---------- Public methods ---------- */
+
+const focus = (
+    options: FocusOptions = { preventScroll: true }
+) => {
+  inputEl.value?.focus(options)
+}
+
+const blur = () => {
+  inputEl.value?.blur()
+}
+
+const select = () => {
+  inputEl.value?.select()
+}
+
+defineExpose({
+  focus,
+  blur,
+  select
+})
 </script>
 
 <template>
   <input
+      ref="inputEl"
       class="base-control"
       :class="{ 'is-invalid': invalid }"
       :type="type"
