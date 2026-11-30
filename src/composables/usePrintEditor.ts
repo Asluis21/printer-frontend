@@ -5,6 +5,8 @@ import {
     LABEL_HEIGHT,
     LABEL_WIDTH,
     MAX_ITEMS,
+    DEFAULT_TEXT_STYLE,
+    buildPrintPayload,
     type PrintItem
 } from '../services/printerService'
 
@@ -19,15 +21,26 @@ export function usePrintEditor() {
 
     let nextId = 1
 
-    const newItem = (over: Partial<PrintItem> = {}): EditorItem => ({
+    const newItem = (
+        over: Partial<PrintItem> = {}
+    ): EditorItem => ({
         id: nextId++,
-        text: '',
-        x: 20,
-        y: 20,
-        dir: 1,
-        font: 'Univers',
-        fontSize: 12,
-        ...over
+
+        text: over.text ?? '',
+
+        x: over.x ?? 20,
+        y: over.y ?? 20,
+
+        dir: over.dir ?? 1,
+
+        font: over.font ?? 'Univers',
+
+        fontSize: over.fontSize ?? 12,
+
+        style: {
+            ...DEFAULT_TEXT_STYLE,
+            ...over.style
+        }
     })
 
     const firstItem = () => newItem({ x: 50, y: 200 })
@@ -82,28 +95,34 @@ export function usePrintEditor() {
     const toRequestItems = (
         list: EditorItem[]
     ): Required<PrintItem>[] => {
-        return list.map(item => ({
-            text: item.text,
-            x: item.x,
-            y: item.y,
-            dir: item.dir,
-            font: item.font,
-            fontSize: item.fontSize
-        }))
+        return buildPrintPayload({
+            items: list
+        }).items
     }
 
     const endpoint = `${import.meta.env.VITE_API_URL ?? ''}/printer/print`
 
     const payload = computed(() =>
-        JSON.stringify({
-            copies: copies.value,
-            items: toRequestItems(items.value)
-        }, null, 2)
+        JSON.stringify(
+            buildPrintPayload({
+                copies: copies.value,
+                items: items.value
+            }),
+            null,
+            2
+        )
     )
 
-    const status = computed(() => {
+    const status = computed<{
+        kind: 'error' | 'success'
+        text: string
+    } | null>(() => {
+
         if (error.value) {
-            return { kind: 'error', text: error.value }
+            return {
+                kind: 'error',
+                text: error.value
+            }
         }
 
         if (sentOk.value) {

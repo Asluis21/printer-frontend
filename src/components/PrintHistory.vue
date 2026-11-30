@@ -161,8 +161,6 @@ const jobTitle = (entry: HistoryEntry) =>
   </section>
 </template>
 
-<style scoped src="../assets/print-ui.css"></style>
-
 <style scoped>
 .history-card {
   display: flex;

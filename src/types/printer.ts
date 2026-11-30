@@ -1,16 +1,17 @@
-import type { PrintItem } from '../services/printerService'
+import type {
+    PrintItem,
+    PrintTextStyle
+} from '../services/printerService'
 
-export interface PreviewTextStyle {
-    italic: boolean
-    underline: boolean
-    color: string
-}
+/** Text formatting */
+export type PreviewTextStyle = PrintTextStyle
 
+/** Internal editor item */
 export type EditorItem = Required<PrintItem> & {
     id: number
-    previewStyle?: PreviewTextStyle
 }
 
+/** Print history entry */
 export interface HistoryEntry {
     id: number
     items: Required<PrintItem>[]
@@ -19,6 +20,7 @@ export interface HistoryEntry {
     time: string
 }
 
+/** SVG bounding box */
 export interface Box {
     x: number
     y: number
@@ -26,6 +28,11 @@ export interface Box {
     height: number
 }
 
-export type EditorSection = 'text' | 'grid' | 'copies'
+/** Editor navigation */
+export type EditorSection =
+    | 'text'
+    | 'grid'
+    | 'copies'
 
-export type ActiveEditorSection = EditorSection | null
+export type ActiveEditorSection =
+    EditorSection | null

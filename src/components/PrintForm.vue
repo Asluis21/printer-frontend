@@ -20,7 +20,6 @@ const {
   selectedId,
   selectedIds,
   loading,
-  status,
   grid,
   gridCount,
   maxX,
@@ -522,25 +521,8 @@ const onInvalid = async (event: Event) => {
 
     </fieldset>
 
-    <!-- Printing status -->
-
-    <div aria-live="polite">
-
-      <p
-          v-if="status"
-          class="status"
-          :class="status.kind"
-      >
-        {{ status.kind === 'success' ? '✓' : '!' }}
-        {{ status.text }}
-      </p>
-
-    </div>
-
   </form>
 </template>
-
-<style scoped src="../assets/print-ui.css"></style>
 
 <style scoped>
 fieldset {
@@ -553,7 +535,7 @@ fieldset {
 .section {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--panel-gap);
 }
 
 .section-title {
@@ -573,10 +555,6 @@ fieldset {
   font-size: 11px;
 }
 
-.full-width {
-  width: 100%;
-}
-
 .add-button {
   border-style: dashed;
   color: var(--accent);
@@ -586,16 +564,19 @@ fieldset {
   list-style: none;
   margin: 0;
   padding: 0;
+
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-1);
 }
 
 .item {
   background: var(--workspace);
+
   border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 10px;
+  border-radius: var(--radius-sm);
+
+  padding: var(--space-2);
 }
 
 .item.selected {
@@ -643,12 +624,12 @@ fieldset {
 }
 
 .item-name {
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--font-md);
+  font-weight: var(--font-medium);
 }
 
 .item-meta {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text);
 }
 
@@ -686,38 +667,13 @@ fieldset {
 .item-properties {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding-top: 12px;
-  margin-top: 10px;
+
+  gap: var(--space-2);
+
+  padding-top: var(--space-2);
+  margin-top: var(--space-2);
+
   border-top: 1px solid var(--border);
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  color: var(--text);
-  font-size: 12px;
-  min-width: 0;
-}
-
-input,
-select {
-  width: 100%;
-  min-width: 0;
-  height: 36px;
-  padding: 8px 10px;
-  background: var(--workspace);
-  color: var(--text-h);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  font-size: 13px;
-}
-
-input:focus,
-select:focus {
-  outline: none;
-  border-color: var(--accent);
 }
 
 .item-grid,
@@ -809,19 +765,7 @@ select:focus {
 }
 
 .status {
-  padding: 12px;
-  margin-top: 16px;
-  border-radius: 6px;
-  font-size: 13px;
+  margin-top: var(--space-2);
 }
 
-.status.success {
-  background: var(--success-bg);
-  color: var(--success);
-}
-
-.status.error {
-  background: var(--danger-bg);
-  color: var(--danger);
-}
 </style>

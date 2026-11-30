@@ -205,10 +205,6 @@ watch(selectedIds, () => {
 
         </div>
 
-        <p class="hint">
-          Drag the text on the label to reposition it.
-        </p>
-
       </div>
 
       <div class="tool-group">
@@ -314,13 +310,11 @@ watch(selectedIds, () => {
   </section>
 </template>
 
-<style scoped src="../assets/print-ui.css"></style>
-
 <style scoped>
 .quick-editor {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--panel-gap);
 }
 
 .quick-header,
@@ -329,82 +323,36 @@ watch(selectedIds, () => {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .quick-header .section-title {
   margin: 0;
 }
 
-.selection-count {
-  color: var(--accent);
-  background: var(--accent-bg);
-  padding: 4px 8px;
-  border-radius: 5px;
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.full-width {
-  width: 100%;
-}
+/* ---------- Groups ---------- */
 
 .tool-group {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
-}
-
-.tool-group h3 {
-  color: var(--text);
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
 }
 
 .group-header span {
   color: var(--accent);
-  font-size: 11px;
+  font-size: var(--font-xs);
 }
 
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
-label {
-  font-size: 12px;
-  color: var(--text);
-}
-
-input,
-select {
-  width: 100%;
-  min-width: 0;
-  height: 36px;
-  padding: 8px 10px;
-  background: var(--workspace);
-  color: var(--text-h);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  font-size: 13px;
-}
-
-input:focus,
-select:focus {
-  outline: none;
-  border-color: var(--accent);
-}
+/* ---------- Font size ---------- */
 
 .font-size {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) 36px;
-  gap: 6px;
+
+  grid-template-columns:
+    var(--control-height)
+    minmax(0, 1fr)
+    var(--control-height);
+
+  gap: var(--space-1);
 }
 
 .font-size input {
@@ -417,49 +365,34 @@ select:focus {
   appearance: none;
 }
 
+/* ---------- Position ---------- */
+
 .position-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--space-2);
 }
+
+/* ---------- Rotation ---------- */
 
 .rotation-buttons {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 5px;
+  gap: var(--space-1);
 }
 
-.tool-button {
-  min-height: 36px;
-  padding: 6px 4px;
-  background: var(--control-bg);
-  border: 1px solid var(--border);
-  color: var(--text-h);
-  border-radius: 6px;
-  font-size: 13px;
-  transition: background 0.15s, border-color 0.15s;
-}
-
-.tool-button:hover:not(:disabled) {
-  border-color: var(--accent);
-}
-
-.tool-button.active {
-  color: var(--accent-ink);
-  background: var(--accent);
-  border-color: var(--accent);
-}
-
-.tool-button:disabled {
-  opacity: 0.45;
-}
+/* ---------- Remove action ---------- */
 
 .remove-button {
-  min-height: 36px;
+  min-height: var(--control-height);
+
   color: var(--danger);
   background: transparent;
+
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
+
+  font-size: var(--font-sm);
 }
 
 .remove-button:hover:not(:disabled) {
@@ -471,32 +404,44 @@ select:focus {
   opacity: 0.4;
 }
 
+/* ---------- Warning ---------- */
+
 .warning {
   color: var(--danger);
   background: var(--danger-bg);
-  padding: 10px;
-  border-radius: 6px;
-  font-size: 12px;
+
+  padding: var(--space-2);
+
+  border-radius: var(--radius-sm);
+  font-size: var(--font-sm);
 }
+
+/* ---------- Empty selection ---------- */
 
 .empty-selection {
   display: flex;
   flex-direction: column;
   align-items: center;
+
   text-align: center;
-  gap: 12px;
-  padding: 32px 10px;
+
+  gap: var(--space-2);
+  padding: var(--space-4);
 }
 
 .empty-icon {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+
+  width: 36px;
+  height: 36px;
+
   color: var(--accent);
   background: var(--accent-bg);
+
   border: 1px dashed var(--accent);
-  border-radius: 8px;
-  font-size: 22px;
+  border-radius: var(--radius);
+
+  font-size: 18px;
 }
 </style>

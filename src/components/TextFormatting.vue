@@ -28,7 +28,7 @@ const canEdit = computed(() =>
 )
 
 const formatting = computed(() =>
-    selected.value?.previewStyle ?? defaultStyle
+    selected.value?.style ?? defaultStyle
 )
 
 /* ---------- Supported bold fonts ---------- */
@@ -84,9 +84,9 @@ const updateFormatting = (
 
   if (!item || !canEdit.value) return
 
-  item.previewStyle = {
+  item.style = {
     ...defaultStyle,
-    ...item.previewStyle,
+    ...item.style,
     ...changes
   }
 }
@@ -138,7 +138,7 @@ const resetFormatting = () => {
     item.font = regularFont
   }
 
-  item.previewStyle = {
+  item.style = {
     ...defaultStyle
   }
 }
@@ -337,13 +337,11 @@ const resetFormatting = () => {
   </section>
 </template>
 
-<style scoped src="../assets/print-ui.css"></style>
-
 <style scoped>
 .formatting-card {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--panel-gap);
 }
 
 /* ---------- Header ---------- */
@@ -353,7 +351,7 @@ const resetFormatting = () => {
 .color-header {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .formatting-header,
@@ -366,8 +364,8 @@ const resetFormatting = () => {
 }
 
 .formatting-heading svg {
-  width: 18px;
-  height: 18px;
+  width: 15px;
+  height: 15px;
   flex-shrink: 0;
   color: var(--accent);
 }
@@ -376,27 +374,28 @@ const resetFormatting = () => {
   margin: 0;
 }
 
-/* ---------- Reset button ---------- */
+/* ---------- Reset ---------- */
 
 .reset-button {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-1);
 
-  padding: 5px 8px;
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-1);
 
   color: var(--text);
   background: transparent;
 
-  border: 1px solid transparent;
-  border-radius: 5px;
+  border: 0;
+  border-radius: var(--radius-sm);
 
-  font-size: 11px;
+  font-size: var(--font-xs);
 }
 
 .reset-button svg {
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
 }
 
 .reset-button:hover:not(:disabled) {
@@ -404,66 +403,59 @@ const resetFormatting = () => {
   background: var(--accent-bg);
 }
 
-/* ---------- Formatting groups ---------- */
+/* ---------- Groups ---------- */
 
 .formatting-group {
   display: flex;
   flex-direction: column;
-  gap: 10px;
 
-  padding-top: 14px;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
 
   border-top: 1px solid var(--border);
 }
 
 .formatting-group h3 {
-  margin: 0;
-
   color: var(--text);
 
-  font-size: 11px;
-  font-weight: 600;
-
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
+  font-size: var(--font-xs);
+  font-weight: var(--font-medium);
 }
 
-/* ---------- Format buttons ---------- */
+/* ---------- Text styles ---------- */
 
 .format-buttons {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  display: flex;
+  gap: var(--space-1);
 }
 
 .format-button {
   display: grid;
   place-items: center;
 
-  min-height: 38px;
+  width: var(--control-height);
+  height: var(--control-height);
 
-  background: var(--control-bg);
+  padding: 0;
+
   color: var(--text-h);
+  background: var(--control-bg);
 
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 
-  font-size: 18px;
+  font-size: var(--font-lg);
 
-  transition:
-      background 0.15s,
-      border-color 0.15s,
-      color 0.15s;
+  transition: background var(--transition);
 }
 
 .format-button:hover:not(:disabled) {
-  border-color: var(--accent);
-  color: var(--accent);
+  background: var(--hover-bg);
 }
 
 .format-button.active {
-  color: var(--accent-ink);
-  background: var(--accent);
+  color: var(--accent);
+  background: var(--accent-bg);
   border-color: var(--accent);
 }
 
@@ -478,52 +470,49 @@ const resetFormatting = () => {
 
 .underline-button {
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: 2px;
 }
 
 /* ---------- Colors ---------- */
 
 .color-value {
   color: var(--text);
-  font: 11px var(--mono);
+  font: var(--font-xs) var(--mono);
 }
 
 .color-palette {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 7px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .color-button {
   display: grid;
   place-items: center;
 
-  width: 100%;
-  aspect-ratio: 1;
+  width: 26px;
+  height: 26px;
 
   padding: 0;
 
-  border: 1px solid var(--border);
-  border-radius: 5px;
-
   color: #ffffff;
 
-  transition: transform 0.15s;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
 }
 
 .color-button:hover:not(:disabled) {
-  transform: translateY(-2px);
-  border-color: var(--accent);
+  outline: 1px solid var(--text);
 }
 
 .color-button.active {
-  outline: 2px solid var(--accent);
+  outline: 1px solid var(--accent);
   outline-offset: 2px;
 }
 
 .color-button svg {
-  width: 16px;
-  height: 16px;
+  width: 13px;
+  height: 13px;
 }
 
 /* ---------- Custom color ---------- */
@@ -531,21 +520,23 @@ const resetFormatting = () => {
 .custom-color {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
 
-  padding: 8px 10px;
-
-  background: var(--workspace);
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  min-height: var(--control-height);
+  padding: var(--space-1) var(--space-2);
 
   color: var(--text);
-  font-size: 12px;
+  background: var(--control-bg);
+
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+
+  font-size: var(--font-sm);
 }
 
 .custom-color input {
-  width: 28px;
-  height: 26px;
+  width: 24px;
+  height: 20px;
 
   padding: 0;
 

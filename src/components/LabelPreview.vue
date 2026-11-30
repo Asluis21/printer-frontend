@@ -1,3 +1,4 @@
+
 <script setup lang="ts">
 import {
   computed,
@@ -68,8 +69,9 @@ const fitWidth = async () => {
   syncRulers()
 }
 
+/* ---------- Mouse wheel zoom ---------- */
+
 const onCanvasWheel = async (e: WheelEvent) => {
-  // Allow normal scrolling without modifiers.
   if (!e.metaKey && !e.ctrlKey) return
 
   e.preventDefault()
@@ -91,9 +93,11 @@ const onCanvasWheel = async (e: WheelEvent) => {
   const previousCanvasRect =
       svgEl.value?.getBoundingClientRect()
 
-  if (!previousCanvasRect?.width || !previousCanvasRect.height) return
+  if (
+      !previousCanvasRect?.width ||
+      !previousCanvasRect.height
+  ) return
 
-  // Relative position of the cursor inside the label.
   const relativeX =
       (e.clientX - previousCanvasRect.left) /
       previousCanvasRect.width
@@ -128,7 +132,6 @@ const onCanvasWheel = async (e: WheelEvent) => {
       relativeY * newCanvasRect.height
 
   container.scrollLeft += targetX - mouseX
-
   container.scrollTop += targetY - mouseY
 
   syncRulers()
@@ -201,7 +204,9 @@ const buildTicks = (
   )
 
   return Array.from(
-      { length: Math.max(0, last - first + 1) },
+      {
+        length: Math.max(0, last - first + 1)
+      },
       (_, index) => {
         const i = first + index
 
@@ -234,11 +239,21 @@ function syncRulers() {
   const vertical = rulerYEl.value
   const container = canvasScroll.value
 
-  if (!canvas || !horizontal || !vertical || !container) return
+  if (
+      !canvas ||
+      !horizontal ||
+      !vertical ||
+      !container
+  ) return
 
-  const canvasRect = canvas.getBoundingClientRect()
-  const horizontalRect = horizontal.getBoundingClientRect()
-  const verticalRect = vertical.getBoundingClientRect()
+  const canvasRect =
+      canvas.getBoundingClientRect()
+
+  const horizontalRect =
+      horizontal.getBoundingClientRect()
+
+  const verticalRect =
+      vertical.getBoundingClientRect()
 
   if (
       canvasRect.width <= 0 ||
@@ -246,23 +261,31 @@ function syncRulers() {
   ) return
 
   axisX.value = {
-    offset: canvasRect.left - horizontalRect.left,
+    offset:
+        canvasRect.left - horizontalRect.left,
 
     pxPerMm:
         canvasRect.width /
         (label.width / DOTS_PER_MM),
 
-    viewport: Math.min(horizontal.clientWidth, container.clientWidth)
+    viewport: Math.min(
+        horizontal.clientWidth,
+        container.clientWidth
+    )
   }
 
   axisY.value = {
-    offset: canvasRect.top - verticalRect.top,
+    offset:
+        canvasRect.top - verticalRect.top,
 
     pxPerMm:
         canvasRect.height /
         (label.height / DOTS_PER_MM),
 
-    viewport: Math.min(vertical.clientHeight, container.clientHeight)
+    viewport: Math.min(
+        vertical.clientHeight,
+        container.clientHeight
+    )
   }
 }
 
@@ -302,12 +325,14 @@ type PreviewFont = {
   stretch?: string
 }
 
-const SANS = '"Univers", "Helvetica Neue", Helvetica, Arial, sans-serif'
+const SANS =
+    '"Univers", "Helvetica Neue", Helvetica, Arial, sans-serif'
 
 const CONDENSED =
     '"Univers Condensed", "Arial Narrow", Arial, sans-serif'
 
-const SERIF = '"Times New Roman", Times, serif'
+const SERIF =
+    '"Times New Roman", Times, serif'
 
 const MONO =
     '"Andale Mono", Menlo, Consolas, "Courier New", monospace'
@@ -319,64 +344,81 @@ const previewFonts: Record<string, PreviewFont> = {
   'Univers': {
     family: SANS
   },
+
   'Univers Bold': {
     family: SANS,
     weight: 700
   },
+
   'Univers Condensed Bold': {
     family: CONDENSED,
     weight: 700,
     stretch: 'condensed'
   },
+
   'Univers Extra Condensed': {
     family: CONDENSED,
     stretch: 'extra-condensed'
   },
+
   'CG Times': {
     family: SERIF
   },
+
   'CG Times Bold': {
     family: SERIF,
     weight: 700
   },
+
   'Century Schoolbook Roman': {
     family: '"Century Schoolbook", Georgia, serif'
   },
+
   'Dutch 801 Roman': {
     family: SERIF
   },
+
   'CG Triumvirate Condensed Bold': {
     family: CONDENSED,
     weight: 700,
     stretch: 'condensed'
   },
+
   'Andale Mono': {
     family: MONO
   },
+
   'Andale Mono Bold': {
     family: MONO,
     weight: 700
   },
+
   'Monospace 821': {
     family: MONO_821
   },
+
   'Monospace 821 Bold': {
     family: MONO_821,
     weight: 700
   },
+
   'Letter Gothic': {
     family: '"Letter Gothic", "Courier New", monospace'
   },
+
   'OCR A': {
     family: '"OCR A Std", "OCR-A", monospace'
   },
+
   'OCR B': {
     family: '"OCR B", "OCR-B", monospace'
   }
 }
 
 const previewFontStyle = (font: string) => {
-  const f = previewFonts[font] ?? previewFonts['Univers']!
+  const f =
+      previewFonts[font] ??
+      previewFonts['Univers']!
 
   return {
     fontFamily: f.family,
@@ -385,20 +427,22 @@ const previewFontStyle = (font: string) => {
   }
 }
 
+/* ---------- Text formatting ---------- */
+
 const itemFontStyle = (item: EditorItem) => {
   return {
     ...previewFontStyle(item.font),
 
-    fontStyle: item.previewStyle?.italic
+    fontStyle: item.style.italic
         ? 'italic'
         : 'normal',
 
-    textDecoration: item.previewStyle?.underline
+    textDecoration: item.style.underline
         ? 'underline'
         : 'none',
 
     fill: item.text
-        ? item.previewStyle?.color ?? '#111111'
+        ? item.style.color
         : undefined
   }
 }
@@ -444,13 +488,16 @@ watch(
 
 onMounted(() => {
   measure()
+
   document.fonts?.ready.then(measure)
 })
 
-/* ---------- Inline editing ---------- */
+/* ---------- Inline editing state ---------- */
 
 const editingId = ref<number | null>(null)
-const inlineInput = ref<HTMLInputElement | null>(null)
+
+const inlineInput =
+    ref<HTMLInputElement | null>(null)
 
 let originalText = ''
 
@@ -460,25 +507,64 @@ const editingItem = computed(() =>
     ) ?? null
 )
 
-const editorWidth = computed(() =>
+/* ---------- Dynamic editor dimensions ---------- */
+
+const editorFontSize = computed(() =>
+    ptToDots(
+        editingItem.value?.fontSize ?? 12
+    )
+)
+
+const editorWidth = computed(() => {
+  const item = editingItem.value
+
+  /*
+   * Editing remains horizontal even when
+   * the original text is rotated.
+   */
+
+  const textEl = item
+      ? itemEls.get(item.id)?.querySelector('text')
+      : null
+
+  const measuredWidth = item
+      ? boxes.value[item.id]?.width ?? 0
+      : 0
+
+  const textWidth = textEl?.isConnected
+      ? textEl.getBBox().width
+      : measuredWidth
+
+  return Math.min(
+      label.width,
+      Math.max(
+          280,
+          textWidth + 40,
+          editorFontSize.value * 6
+      )
+  )
+})
+
+const editorHeight = computed(() =>
     Math.min(
-        label.width,
+        label.height,
         Math.max(
-            280,
-            (editingItem.value
-                ? boxes.value[editingItem.value.id]?.width ?? 0
-                : 0) + 32
+            40,
+            Math.ceil(editorFontSize.value * 1.4) + 12
         )
     )
 )
 
-const editorHeight = 58
+/* ---------- Inline editor position ---------- */
 
 const editorX = computed(() =>
     clamp(
         editingItem.value?.x ?? 0,
         0,
-        Math.max(0, label.width - editorWidth.value)
+        Math.max(
+            0,
+            label.width - editorWidth.value
+        )
     )
 )
 
@@ -486,15 +572,50 @@ const editorY = computed(() =>
     clamp(
         editingItem.value?.y ?? 0,
         0,
-        Math.max(0, label.height - editorHeight)
+        Math.max(
+            0,
+            label.height - editorHeight.value
+        )
     )
 )
+
+/* ---------- Inline editor typography ---------- */
+
+const inlineEditorStyle = computed(() => {
+  const item = editingItem.value
+
+  if (!item) return {}
+
+  return {
+    ...previewFontStyle(item.font),
+
+    fontSize: `${editorFontSize.value}px`,
+
+    fontStyle: item.style.italic
+        ? 'italic'
+        : 'normal',
+
+    textDecoration: item.style.underline
+        ? 'underline'
+        : 'none',
+
+    color: item.style.color,
+
+    lineHeight: '1.2'
+  }
+})
+
+/* ---------- Start editing ---------- */
 
 const startEditing = async (
     item: EditorItem,
     e?: MouseEvent
 ) => {
-  if (loading.value || e?.metaKey || e?.ctrlKey) return
+  if (
+      loading.value ||
+      e?.metaKey ||
+      e?.ctrlKey
+  ) return
 
   onPointerUp()
 
@@ -509,9 +630,14 @@ const startEditing = async (
 
   await nextTick()
 
-  inlineInput.value?.focus()
+  inlineInput.value?.focus({
+    preventScroll: true
+  })
+
   inlineInput.value?.select()
 }
+
+/* ---------- Finish editing ---------- */
 
 const finishEditing = (
     cancel = false,
@@ -529,9 +655,15 @@ const finishEditing = (
   originalText = ''
 
   if (restoreFocus) {
-    nextTick(() => svgEl.value?.focus())
+    nextTick(() =>
+        svgEl.value?.focus({
+          preventScroll: true
+        })
+    )
   }
 }
+
+/* ---------- Inline keyboard controls ---------- */
 
 const onInlineKeydown = (e: KeyboardEvent) => {
   e.stopPropagation()
@@ -540,23 +672,28 @@ const onInlineKeydown = (e: KeyboardEvent) => {
 
   if (e.key === 'Enter') {
     e.preventDefault()
+
     finishEditing(false, true)
   }
 
   if (e.key === 'Escape') {
     e.preventDefault()
+
     finishEditing(true, true)
   }
 }
 
 watch(editingItem, item => {
-  if (!item) editingId.value = null
+  if (!item) {
+    editingId.value = null
+  }
 })
 
 /* ---------- SVG coordinates ---------- */
 
 const toSvgPoint = (e: PointerEvent) => {
-  const matrix = svgEl.value?.getScreenCTM()
+  const matrix =
+      svgEl.value?.getScreenCTM()
 
   if (!matrix) return null
 
@@ -583,11 +720,15 @@ const onItemPointerDown = (
     item: EditorItem,
     e: PointerEvent
 ) => {
-  if (loading.value || e.button !== 0) return
+  if (
+      loading.value ||
+      e.button !== 0
+  ) return
 
   finishEditing()
 
-  const multiple = e.metaKey || e.ctrlKey
+  const multiple =
+      e.metaKey || e.ctrlKey
 
   selectItem(item.id, multiple)
 
@@ -603,9 +744,12 @@ const onItemPointerDown = (
 
   activeDrag = {
     id: item.id,
+
     pointerId: e.pointerId,
+
     startX: e.clientX,
     startY: e.clientY,
+
     dx: p.x - item.x,
     dy: p.y - item.y
   }
@@ -616,10 +760,13 @@ const onItemPointerDown = (
     preventScroll: true
   })
 
-  const target = e.currentTarget as SVGRectElement
+  const target =
+      e.currentTarget as SVGRectElement
 
   target.setPointerCapture(e.pointerId)
 }
+
+/* ---------- Pointer movement ---------- */
 
 const onPointerMove = (e: PointerEvent) => {
   const drag = activeDrag
@@ -640,7 +787,10 @@ const onPointerMove = (e: PointerEvent) => {
       e.clientY - drag.startY
   )
 
-  if (!dragging.value && distance < 3) return
+  if (
+      !dragging.value &&
+      distance < 3
+  ) return
 
   dragging.value = true
 
@@ -661,6 +811,8 @@ const onPointerMove = (e: PointerEvent) => {
   )
 }
 
+/* ---------- Finish dragging ---------- */
+
 const onPointerUp = (e?: PointerEvent) => {
   if (
       e &&
@@ -679,7 +831,7 @@ watch(loading, value => {
   }
 })
 
-/* ---------- Keyboard controls ---------- */
+/* ---------- Preview keyboard controls ---------- */
 
 const onPreviewKeydown = (e: KeyboardEvent) => {
   if (
@@ -694,7 +846,9 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
 
   if (e.key === 'F2') {
     e.preventDefault()
+
     void startEditing(item)
+
     return
   }
 
@@ -713,8 +867,17 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
 
   e.preventDefault()
 
-  item.x = clamp(item.x + move[0], 0, maxX)
-  item.y = clamp(item.y + move[1], 0, maxY)
+  item.x = clamp(
+      item.x + move[0],
+      0,
+      maxX
+  )
+
+  item.y = clamp(
+      item.y + move[1],
+      0,
+      maxY
+  )
 }
 </script>
 
@@ -726,7 +889,9 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
     <div class="card-head">
 
       <div>
-        <h2 class="section-title">Label preview</h2>
+        <h2 class="section-title">
+          Label preview
+        </h2>
 
         <p class="size">
           101.5 × 74.9 mm ·
@@ -757,14 +922,13 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
         mm
       </div>
 
-      <!-- Fixed horizontal ruler -->
+      <!-- Horizontal ruler -->
 
       <div
           ref="rulerXEl"
           class="ruler-x"
           aria-hidden="true"
       >
-
         <div
             v-for="tick in rulerX"
             :key="tick.mm"
@@ -772,23 +936,19 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
             :class="{ major: tick.major }"
             :style="{ left: `${tick.position}px` }"
         >
-
           <span v-if="tick.major">
             {{ tick.mm }}
           </span>
-
         </div>
-
       </div>
 
-      <!-- Fixed vertical ruler -->
+      <!-- Vertical ruler -->
 
       <div
           ref="rulerYEl"
           class="ruler-y"
           aria-hidden="true"
       >
-
         <div
             v-for="tick in rulerY"
             :key="tick.mm"
@@ -796,13 +956,10 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
             :class="{ major: tick.major }"
             :style="{ top: `${tick.position}px` }"
         >
-
           <span v-if="tick.major">
             {{ tick.mm }}
           </span>
-
         </div>
-
       </div>
 
       <!-- Scrollable canvas -->
@@ -813,7 +970,6 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
           @wheel="onCanvasWheel"
           @scroll.passive="syncRulers"
       >
-
         <div
             class="canvas-sheet"
             :style="{ width: `${zoom}%` }"
@@ -839,8 +995,9 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
               @keydown="onPreviewKeydown"
           >
 
-            <defs>
+            <!-- Grid pattern -->
 
+            <defs>
               <pattern
                   id="grid"
                   width="40"
@@ -852,14 +1009,17 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
                     class="grid-line"
                 />
               </pattern>
-
             </defs>
+
+            <!-- Label background -->
 
             <rect
                 :width="label.width"
                 :height="label.height"
                 class="label-bg"
             />
+
+            <!-- Grid background -->
 
             <rect
                 v-if="showGrid"
@@ -877,7 +1037,6 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
                 editingId === null
               "
             >
-
               <line
                   :x1="selected.x"
                   y1="0"
@@ -893,7 +1052,6 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
                   :y2="selected.y"
                   class="guide"
               />
-
             </template>
 
             <!-- Text elements -->
@@ -903,7 +1061,6 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
                 :key="item.id"
                 :ref="el => setItemEl(item.id, el)"
             >
-
               <g
                   :transform="`rotate(
                   ${dirDegrees(item.dir)}
@@ -911,7 +1068,6 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
                   ${item.y}
                 )`"
               >
-
                 <text
                     :x="item.x"
                     :y="item.y"
@@ -924,9 +1080,7 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
                     'being-edited': editingId === item.id
                   }"
                 >{{ item.text || `Text ${index + 1}` }}</text>
-
               </g>
-
             </g>
 
             <!-- Selection areas -->
@@ -935,7 +1089,6 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
                 v-for="item in items"
                 :key="`hit-${item.id}`"
             >
-
               <rect
                   v-if="boxes[item.id]"
                   :x="boxes[item.id]!.x - 4"
@@ -949,10 +1102,13 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
                   overflow: overflows(item.id),
                   editing: editingId === item.id
                 }"
-                  @pointerdown.stop="onItemPointerDown(item, $event)"
-                  @dblclick.stop.prevent="startEditing(item, $event)"
+                  @pointerdown.stop="
+                  onItemPointerDown(item, $event)
+                "
+                  @dblclick.stop.prevent="
+                  startEditing(item, $event)
+                "
               />
-
             </template>
 
             <!-- Text origin -->
@@ -983,10 +1139,10 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
                 @click.stop
                 @dblclick.stop
             >
-
               <input
                   ref="inlineInput"
                   v-model="editingItem.text"
+                  :style="inlineEditorStyle"
                   type="text"
                   class="inline-input"
                   aria-label="Edit label text"
@@ -996,15 +1152,12 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
                   @keydown="onInlineKeydown"
                   @blur="finishEditing()"
               />
-
             </foreignObject>
 
           </svg>
 
         </div>
-
       </div>
-
     </div>
 
     <!-- Preview toolbar -->
@@ -1023,7 +1176,9 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
           −
         </button>
 
-        <span class="zoom-value">{{ zoom }}%</span>
+        <span class="zoom-value">
+          {{ zoom }}%
+        </span>
 
         <button
             type="button"
@@ -1057,8 +1212,11 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
           class="coordinates"
       >
         <span>Text {{ selectedIndex + 1 }}</span>
+
         <span>X: {{ selected.x }}</span>
+
         <span>Y: {{ selected.y }}</span>
+
         <span>{{ dirDegrees(selected.dir) }}°</span>
       </div>
 
@@ -1069,7 +1227,10 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
         Editing
       </span>
 
-      <span v-else class="selection-count">
+      <span
+          v-else
+          class="selection-count"
+      >
         {{ selectedIds.length }} selected
       </span>
 
@@ -1106,13 +1267,19 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
 
     <details class="request">
 
-      <summary>Show request</summary>
+      <summary>
+        Show request
+      </summary>
 
       <p class="endpoint">
 
-        <span class="method">POST</span>
+        <span class="method">
+          POST
+        </span>
 
-        <span class="url">{{ endpoint }}</span>
+        <span class="url">
+          {{ endpoint }}
+        </span>
 
       </p>
 
@@ -1123,9 +1290,9 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
   </section>
 </template>
 
-<style scoped src="../assets/print-ui.css"></style>
-
 <style scoped>
+/* ---------- Preview card ---------- */
+
 .preview-card {
   display: flex;
   flex-direction: column;
@@ -1157,34 +1324,50 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
   border-color: var(--accent-border);
 }
 
-/* ---------- Workspace and fixed rulers ---------- */
+/* ---------- Workspace ---------- */
 
 .canvas-workspace {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr);
-  grid-template-rows: 28px minmax(0, auto);
+
+  grid-template-columns:
+    36px minmax(0, 1fr);
+
+  grid-template-rows:
+    28px minmax(0, auto);
+
   min-width: 0;
+
   border: 1px solid var(--border);
   border-radius: 6px;
+
   overflow: hidden;
+
   background: var(--workspace);
 }
 
 .canvas-scroll {
   grid-column: 2;
   grid-row: 2;
+
   overflow: auto;
+
   max-height: 65vh;
   min-width: 0;
   min-height: 0;
+
   padding: 20px;
+
   overflow-anchor: none;
+
   background-color: var(--workspace);
+
   background-image: radial-gradient(
       var(--border) 0.7px,
       transparent 0.7px
   );
+
   background-size: 14px 14px;
+
   scrollbar-width: thin;
   scrollbar-color: var(--border) transparent;
 }
@@ -1195,49 +1378,71 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
   min-width: 0;
 }
 
+/* ---------- Ruler corner ---------- */
+
 .ruler-corner {
   grid-column: 1;
   grid-row: 1;
+
   display: grid;
   place-items: center;
+
   background: var(--control-bg);
   color: var(--text);
+
   font: 10px var(--mono);
+
   border-right: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
+
   user-select: none;
 }
+
+/* ---------- Rulers ---------- */
 
 .ruler-x,
 .ruler-y {
   position: relative;
+
   overflow: hidden;
+
   min-width: 0;
   min-height: 0;
+
   background: var(--control-bg);
   color: var(--text);
+
   font: 10px var(--mono);
+
   user-select: none;
 }
 
 .ruler-x {
   grid-column: 2;
   grid-row: 1;
+
   border-bottom: 1px solid var(--border);
 }
 
 .ruler-y {
   grid-column: 1;
   grid-row: 2;
+
   border-right: 1px solid var(--border);
 }
 
+/* ---------- Horizontal ruler ticks ---------- */
+
 .ruler-tick-x {
   position: absolute;
+
   bottom: 0;
+
   width: 1px;
   height: 5px;
+
   background: var(--text);
+
   pointer-events: none;
 }
 
@@ -1247,18 +1452,26 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
 
 .ruler-tick-x span {
   position: absolute;
+
   bottom: 13px;
   left: 3px;
+
   white-space: nowrap;
   line-height: 1;
 }
 
+/* ---------- Vertical ruler ticks ---------- */
+
 .ruler-tick-y {
   position: absolute;
+
   right: 0;
+
   width: 5px;
   height: 1px;
+
   background: var(--text);
+
   pointer-events: none;
 }
 
@@ -1268,8 +1481,10 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
 
 .ruler-tick-y span {
   position: absolute;
+
   right: 12px;
   top: 3px;
+
   white-space: nowrap;
   line-height: 1;
 }
@@ -1278,15 +1493,23 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
 
 .canvas-scroll .canvas-sheet .label-canvas {
   display: block;
+
   width: 100%;
   height: auto;
+
   max-height: none;
+
   aspect-ratio: auto;
+
   margin: 0;
+
   border: 0;
   border-radius: 0;
+
   background: var(--label-bg);
+
   cursor: crosshair;
+
   touch-action: none;
   user-select: none;
 }
@@ -1300,22 +1523,34 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
   fill: var(--label-bg);
 }
 
+/* ---------- Grid ---------- */
+
 .grid-line {
   fill: none;
+
   stroke: var(--label-grid);
   stroke-width: 1;
 }
 
+/* ---------- Position guides ---------- */
+
 .guide {
-  stroke: var(--accent-border);
+  stroke: var(--label-selection);
   stroke-width: 1;
   stroke-dasharray: 5 4;
+
   pointer-events: none;
 }
 
+/* ---------- Label typography ---------- */
+
 .label-text {
   fill: var(--label-ink);
+
+  font-synthesis: weight style;
+
   white-space: pre;
+
   pointer-events: none;
 }
 
@@ -1331,23 +1566,26 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
 
 .hit {
   fill: transparent;
+
   stroke: transparent;
   stroke-width: 2;
+
   vector-effect: non-scaling-stroke;
+
   cursor: grab;
 }
 
 .hit:hover {
-  stroke: var(--accent-border);
+  stroke: var(--label-selection);
 }
 
 .hit.selected {
-  stroke: var(--accent-border);
+  stroke: var(--label-selection);
   stroke-dasharray: 5 3;
 }
 
 .hit.overflow {
-  stroke: #dc2626;
+  stroke: var(--label-overflow);
 }
 
 .hit.editing {
@@ -1361,9 +1599,11 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
 }
 
 .origin {
-  fill: var(--accent-border);
-  stroke: white;
+  fill: var(--label-selection);
+
+  stroke: var(--label-bg);
   stroke-width: 2;
+
   pointer-events: none;
 }
 
@@ -1371,28 +1611,60 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
 
 .inline-editor {
   overflow: visible;
+
+  color-scheme: light;
 }
 
-.inline-input {
+.label-canvas .inline-input {
   display: block;
+
   width: 100%;
   height: 100%;
-  padding: 4px 10px;
-  font-family: Arial, sans-serif;
-  font-size: 30px;
-  color: #111111;
-  background: #ffffff;
-  border: 2px solid var(--accent-border);
-  border-radius: 4px;
+
+  min-width: 0;
+
+  box-sizing: border-box;
+
+  margin: 0;
+  padding: 4px 8px;
+
+  appearance: none;
+
+  color-scheme: light;
+
+  color: var(--label-ink);
+  background: var(--label-bg);
+
+  caret-color: currentColor;
+
+  font-synthesis: weight style;
+
+  border: 2px solid var(--label-selection);
+  border-radius: var(--radius-sm);
+
   outline: none;
+  box-shadow: none;
+
   cursor: text;
+
   user-select: text;
   -webkit-user-select: text;
+
+  touch-action: auto;
 }
 
-.inline-input::selection {
-  color: #ffffff;
-  background: #7c3aed;
+.label-canvas .inline-input:focus {
+  outline: none;
+
+  border-color: var(--label-selection);
+
+  box-shadow: none;
+}
+
+.label-canvas .inline-input::selection {
+  color: var(--label-bg);
+
+  background: var(--label-selection);
 }
 
 /* ---------- Toolbar ---------- */
@@ -1401,30 +1673,39 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
   display: flex;
   align-items: center;
   justify-content: center;
+
   gap: 12px;
+
   flex-wrap: wrap;
 }
 
 .zoom-controls {
   display: flex;
   align-items: center;
+
   border: 1px solid var(--border);
   border-radius: 6px;
+
   overflow: hidden;
+
   background: var(--control-bg);
 }
 
 .zoom-button {
   width: 34px;
   height: 30px;
+
   border: 0;
+
   background: transparent;
   color: var(--text-h);
+
   font-size: 18px;
 }
 
 .zoom-button:hover:not(:disabled) {
   color: var(--accent);
+
   background: var(--accent-bg);
 }
 
@@ -1434,53 +1715,74 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
 
 .zoom-value {
   min-width: 58px;
+
   text-align: center;
+
   font: 12px var(--mono);
 }
 
-/* ---------- Status and help ---------- */
+/* ---------- Status ---------- */
 
 .preview-status {
   display: flex;
   align-items: center;
   justify-content: space-between;
+
   flex-wrap: wrap;
+
   gap: 8px;
+
   padding: 10px 0;
+
   border-top: 1px solid var(--border);
 }
 
 .coordinates {
   display: flex;
   align-items: center;
+
   flex-wrap: wrap;
+
   gap: 12px;
+
   color: var(--text);
+
   font: 11px var(--mono);
 }
 
 .selection-count {
   color: var(--accent);
+
   font-size: 11px;
   font-weight: 600;
 }
+
+/* ---------- Help ---------- */
 
 .preview-help {
   display: flex;
   align-items: center;
   justify-content: center;
+
   flex-wrap: wrap;
+
   gap: 8px 14px;
+
   font-size: 11px;
+
   color: var(--text);
 }
 
 kbd {
   display: inline-block;
+
   padding: 3px 5px;
+
   background: var(--control-bg);
+
   border: 1px solid var(--border);
   border-radius: 4px;
+
   font: 10px var(--mono);
 }
 
@@ -1488,12 +1790,15 @@ kbd {
 
 .request {
   padding-top: 14px;
+
   border-top: 1px solid var(--border);
 }
 
 .request summary {
   cursor: pointer;
+
   color: var(--text-h);
+
   font-size: 13px;
   font-weight: 500;
 }
@@ -1501,16 +1806,23 @@ kbd {
 .endpoint {
   display: flex;
   align-items: center;
+
   gap: 8px;
+
   margin: 12px 0;
+
   font: 12px var(--mono);
 }
 
 .method {
   color: var(--accent);
+
   background: var(--accent-bg);
+
   padding: 3px 7px;
+
   border-radius: 4px;
+
   font-weight: 700;
 }
 
@@ -1520,17 +1832,27 @@ kbd {
 
 .payload {
   margin: 0;
+
   padding: 14px;
+
   border: 1px solid var(--border);
   border-radius: 6px;
+
   background: var(--code-bg);
   color: var(--text-h);
+
   font: 12px/1.6 var(--mono);
+
   overflow: auto;
+
   max-height: 300px;
+
   white-space: pre-wrap;
+
   word-break: break-word;
 }
+
+/* ---------- Responsive ---------- */
 
 @media (max-width: 720px) {
   .canvas-scroll {

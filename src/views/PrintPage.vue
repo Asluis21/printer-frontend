@@ -7,6 +7,7 @@ import LabelPreview from '../components/LabelPreview.vue'
 import PrintHistory from '../components/PrintHistory.vue'
 import TextFormatting from '../components/TextFormatting.vue'
 import { usePrintEditor } from '../composables/usePrintEditor'
+import ToastNotification from '../components/ToastNotification.vue'
 
 import type {
   ActiveEditorSection
@@ -24,7 +25,8 @@ const {
   items,
   copies,
   selectedIds,
-  selected
+  selected,
+  status
 } = editor
 
 /* ---------- Navigation ---------- */
@@ -55,6 +57,11 @@ const panelName = computed(() =>
         :copies="copies"
         :form-id="formId"
         @clear="reset"
+    />
+
+    <ToastNotification
+        :status="status"
+        :loading="loading"
     />
 
     <!-- Main workspace -->
@@ -171,15 +178,14 @@ const panelName = computed(() =>
   display: grid;
 
   grid-template-columns:
-    minmax(260px, 1.1fr)
+    minmax(250px, 1.05fr)
     minmax(0, 2.8fr)
-    minmax(220px, 0.9fr);
+    minmax(210px, 0.95fr);
 
-  gap: 12px;
+  gap: var(--space-2);
 
   min-height: 0;
-
-  padding: 12px;
+  padding: var(--space-2);
 }
 
 /* ---------- Independent panels ---------- */
@@ -276,7 +282,13 @@ const panelName = computed(() =>
 .configuration-panel {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+
+  gap: var(--space-2);
+
+  min-width: 0;
+  min-height: 0;
+
+  overflow: auto;
 }
 
 .configuration-panel > * {

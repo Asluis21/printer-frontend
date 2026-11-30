@@ -1,72 +1,7 @@
-:root {
-  color-scheme: dark;
+@import './assets/tokens.css';
+@import './assets/print-ui.css';
 
-  /* ---------- Surfaces ---------- */
-
-  --surface: #0c1322;
-  --workspace: #070e1d;
-  --bg: #141b2b;
-  --code-bg: #191f2f;
-  --control-bg: #232a3a;
-
-  /* ---------- Text ---------- */
-
-  --text: #cbc3d7;
-  --text-h: #dce2f7;
-
-  /* ---------- Borders ---------- */
-
-  --border: #494454;
-  --component-border: #ffffff;
-
-  /* ---------- Accent ---------- */
-
-  --accent: #d0bcff;
-  --accent-ink: #23005c;
-  --accent-bg: rgba(160, 120, 255, 0.14);
-  --accent-border: #a078ff;
-
-  /* ---------- Status ---------- */
-
-  --success: #4edea3;
-  --success-bg: rgba(78, 222, 163, 0.12);
-
-  --danger: #ffb4ab;
-  --danger-bg: rgba(255, 180, 171, 0.12);
-
-  /* ---------- Label ---------- */
-
-  --label-bg: #ffffff;
-  --label-ink: #111111;
-  --label-grid: rgba(0, 0, 0, 0.07);
-
-  /* ---------- Design tokens ---------- */
-
-  --radius: 8px;
-  --shadow: none;
-
-  --sans: Inter, system-ui, -apple-system,
-  BlinkMacSystemFont, 'Segoe UI', sans-serif;
-
-  --heading: var(--sans);
-
-  --mono: 'JetBrains Mono', ui-monospace,
-  SFMono-Regular, Consolas, monospace;
-
-  font-family: var(--sans);
-  font-size: 14px;
-  line-height: 1.5;
-  font-weight: 400;
-
-  color: var(--text-h);
-  background: var(--surface);
-
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-}
-
-/* ---------- Reset ---------- */
+/* ---------- Global reset ---------- */
 
 *,
 *::before,
@@ -74,9 +9,43 @@
   box-sizing: border-box;
 }
 
+html {
+  font-family: var(--sans);
+  font-size: var(--font-md);
+  font-weight: var(--font-regular);
+  line-height: var(--line-height);
+
+  color: var(--text-h);
+  background: var(--surface);
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--heading);
+  font-weight: var(--font-medium);
+}
+
 body {
   margin: 0;
   min-width: 320px;
+  min-height: 100dvh;
 }
 
 #app {
@@ -84,9 +53,14 @@ body {
   min-height: 100dvh;
 }
 
+/* ---------- Typography ---------- */
+
 h1,
 h2,
 h3,
+h4,
+h5,
+h6,
 p {
   margin: 0;
 }
@@ -106,167 +80,45 @@ button:disabled {
   cursor: not-allowed;
 }
 
+/* ---------- Accessibility ---------- */
+
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
+textarea:focus-visible,
 summary:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 1px solid var(--accent);
   outline-offset: 2px;
 }
 
+/* ---------- Selection ---------- */
+
 ::selection {
-  background: var(--accent);
   color: var(--accent-ink);
+  background: var(--accent);
 }
 
-/* ---------- Workspace integration ---------- */
+/* ---------- Scrollbars ---------- */
 
-.studio .workspace .card {
-  min-width: 0;
-  width: 100%;
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
 }
 
-.studio .workspace .section-title {
-  font-size: 14px;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--text-h);
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
 }
 
-/* ---------- Configuration panel ---------- */
-
-.studio .configuration-panel input:not([type=checkbox]),
-.studio .configuration-panel select {
-  min-width: 0;
-  font-size: 13px;
-  padding: 8px 10px;
-  background: var(--workspace);
-  color: var(--text-h);
+::-webkit-scrollbar-track {
+  background: transparent;
 }
 
-.studio .configuration-panel .field {
-  min-width: 0;
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 4px;
 }
 
-.studio .configuration-panel .item-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.studio .configuration-panel .item {
-  padding: 12px;
-  border-radius: 6px;
-}
-
-.studio .configuration-panel .item.selected {
-  border-color: var(--accent);
-  background: var(--accent-bg);
-}
-
-.studio .configuration-panel .section-head {
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.studio .configuration-panel .item-head {
-  min-width: 0;
-}
-
-.studio .configuration-panel .item-head input {
-  flex: 1;
-  min-width: 0;
-}
-
-.studio .configuration-panel .item-foot {
-  flex-wrap: wrap;
-}
-
-.studio .configuration-panel .segmented button {
-  min-width: 0;
-  padding-inline: 4px;
-  font-size: 12px;
-}
-
-.studio .configuration-panel .quick-editor {
-  gap: 14px;
-}
-
-.studio .configuration-panel .actions {
-  display: none;
-}
-
-.studio .configuration-panel .status {
-  margin-top: 16px;
-}
-
-/* ---------- Preview panel ---------- */
-
-.studio .preview-panel .card {
-  background: var(--workspace);
-}
-
-.studio .preview-panel .card-head {
-  flex-wrap: wrap;
-}
-
-.studio .preview-panel .label-canvas {
-  width: 100%;
-  height: auto;
-  max-height: none;
-
-  margin: 12px auto;
-
-  border: 1px solid #b4b4b4;
-  border-radius: 3px;
-
-  background: var(--label-bg);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
-}
-
-.studio .preview-panel .coords {
-  flex-wrap: wrap;
-  font-size: 12px;
-}
-
-.studio .preview-panel .size {
-  font-family: var(--mono);
-  font-size: 11px;
-}
-
-.studio .preview-panel .hint {
-  line-height: 1.55;
-}
-
-/* ---------- History panel ---------- */
-
-.studio .history-panel .history li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-
-  padding: 12px;
-  margin-top: 8px;
-
-  border: 1px solid var(--border);
-  border-radius: 6px;
-
-  background: var(--workspace);
-}
-
-.studio .history-panel .history-main {
-  flex: 1;
-  min-width: 0;
-}
-
-.studio .history-panel .history-text {
-  font-size: 13px;
-}
-
-.studio .history-panel .history-meta {
-  font-size: 11px;
-}
-
-.studio .history-panel .history li .btn {
-  margin-left: auto;
+::-webkit-scrollbar-thumb:hover {
+  background: var(--input-border);
 }

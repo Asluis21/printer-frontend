@@ -192,8 +192,6 @@ const toggleSection = (section: EditorSection) => {
   </header>
 </template>
 
-<style scoped src="../assets/print-ui.css"></style>
-
 <style scoped>
 /* ---------- Header layout ---------- */
 
@@ -206,12 +204,13 @@ const toggleSection = (section: EditorSection) => {
     minmax(0, 1fr);
 
   align-items: center;
-  gap: 16px;
 
-  padding: 12px 20px;
+  gap: var(--space-3);
+  padding: 8px 12px;
 
-  border-bottom: 1px solid var(--component-border);
-  background: var(--bg);
+  background: var(--header-bg);
+
+  border-bottom: 1px solid var(--border);
 }
 
 .brand,
@@ -219,7 +218,12 @@ const toggleSection = (section: EditorSection) => {
 .header-nav {
   display: flex;
   align-items: center;
-  gap: 10px;
+
+  gap: 4px;
+  padding: 0;
+
+  background: transparent;
+  border: 0;
 }
 
 /* ---------- Branding ---------- */
@@ -274,32 +278,32 @@ const toggleSection = (section: EditorSection) => {
 
 .nav-button {
   display: flex;
-  gap: 7px;
-
   align-items: center;
   justify-content: center;
 
-  min-height: 34px;
-  padding: 0 14px;
+  gap: 6px;
+
+  min-height: 28px;
+  padding: 0 10px;
+
+  color: var(--text-h);
+  background: var(--control-bg);
 
   border: 1px solid transparent;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
 
-  background: transparent;
-  color: var(--text);
-
-  font-weight: 600;
-  font-size: 13px;
+  font-size: var(--font-sm);
+  font-weight: 500;
 }
 
 .nav-button:hover {
-  background: var(--control-bg);
-  color: var(--text-h);
+  background: var(--hover-bg);
 }
 
 .nav-button.active {
-  color: var(--accent-ink);
-  background: var(--accent);
+  color: var(--accent);
+  background: var(--accent-bg);
+  border-color: var(--accent);
 }
 
 .nav-button svg,
@@ -341,7 +345,10 @@ const toggleSection = (section: EditorSection) => {
   }
 
   .brand p {
-    display: none;
+    font-family: var(--sans);
+    font-size: var(--font-xs);
+    color: var(--text);
+    margin-top: 2px;
   }
 
   .brand-icon {
@@ -351,7 +358,9 @@ const toggleSection = (section: EditorSection) => {
   }
 
   .brand h1 {
-    font-size: 13px;
+    font-size: var(--font-xl);
+    font-weight: var(--font-medium);
+    letter-spacing: normal;
   }
 
   .header-actions {
