@@ -5,10 +5,14 @@ import {
     LABEL_HEIGHT,
     LABEL_WIDTH,
     MAX_ITEMS,
-    DEFAULT_TEXT_STYLE,
     buildPrintPayload,
     type PrintItem
 } from '../services/printerService'
+
+import {
+    createTextElement,
+    type TextElementOverrides
+} from '../utils/labelElements'
 
 import type {
     EditorItem,
@@ -22,26 +26,13 @@ export function usePrintEditor() {
     let nextId = 1
 
     const newItem = (
-        over: Partial<PrintItem> = {}
-    ): EditorItem => ({
-        id: nextId++,
-
-        text: over.text ?? '',
-
-        x: over.x ?? 20,
-        y: over.y ?? 20,
-
-        dir: over.dir ?? 1,
-
-        font: over.font ?? 'Univers',
-
-        fontSize: over.fontSize ?? 12,
-
-        style: {
-            ...DEFAULT_TEXT_STYLE,
-            ...over.style
-        }
-    })
+        over: TextElementOverrides = {}
+    ): EditorItem => {
+        return createTextElement(
+            nextId++,
+            over
+        )
+    }
 
     const firstItem = () => newItem({ x: 50, y: 200 })
 

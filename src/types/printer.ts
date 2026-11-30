@@ -1,26 +1,44 @@
 import type {
-    PrintItem,
-    PrintTextStyle
+    PrintItem
 } from '../services/printerService'
 
-/** Text formatting */
-export type PreviewTextStyle = PrintTextStyle
+import type {
+    TextElement,
+    LabelTextStyle
+} from './label'
 
-/** Internal editor item */
-export type EditorItem = Required<PrintItem> & {
-    id: number
-}
+/* ==================================================
+   TEXT FORMATTING
+   ================================================== */
 
-/** Print history entry */
+export type PreviewTextStyle = LabelTextStyle
+
+/* ==================================================
+   EDITOR ITEM
+   ================================================== */
+
+export type EditorItem = TextElement
+
+/* ==================================================
+   PRINT HISTORY
+   ================================================== */
+
 export interface HistoryEntry {
     id: number
+
     items: Required<PrintItem>[]
+
     copies: number
+
     ok: boolean
+
     time: string
 }
 
-/** SVG bounding box */
+/* ==================================================
+   BOUNDING BOX
+   ================================================== */
+
 export interface Box {
     x: number
     y: number
@@ -28,7 +46,10 @@ export interface Box {
     height: number
 }
 
-/** Editor navigation */
+/* ==================================================
+   EDITOR NAVIGATION
+   ================================================== */
+
 export type EditorSection =
     | 'text'
     | 'grid'

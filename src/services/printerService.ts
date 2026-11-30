@@ -1,5 +1,15 @@
 import { client } from '../api/client'
 
+import type {
+    LabelTextStyle
+} from '../types/label'
+
+import {
+    DEFAULT_TEXT_STYLE
+} from '../utils/labelElements'
+
+export { DEFAULT_TEXT_STYLE }
+
 /** Label configuration */
 export const LABEL_WIDTH = 811
 export const LABEL_HEIGHT = 598
@@ -28,18 +38,7 @@ export const FONTS = [
     'OCR B',
 ] as const
 
-/** Additional text formatting */
-export interface PrintTextStyle {
-    italic: boolean
-    underline: boolean
-    color: string
-}
-
-export const DEFAULT_TEXT_STYLE: PrintTextStyle = {
-    italic: false,
-    underline: false,
-    color: '#111111'
-}
+export type PrintTextStyle = LabelTextStyle
 
 /** One text on the label */
 export interface PrintItem {
