@@ -12,7 +12,11 @@ import {
 import type { PrintEditor } from '../composables/usePrintEditor'
 import type { EditorItem, Box } from '../types/printer'
 import { DOTS_PER_MM } from '../services/printerService'
-import { BaseButton } from './ui'
+import {
+  BaseButton,
+  BaseIconButton,
+  BaseCard
+} from './ui'
 
 const props = defineProps<{
   editor: PrintEditor
@@ -883,7 +887,7 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
 </script>
 
 <template>
-  <section class="card preview-card">
+  <BaseCard class="preview-card">
 
     <!-- Preview header -->
 
@@ -900,16 +904,16 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
         </p>
       </div>
 
-      <button
-          type="button"
-          class="btn small ghost"
+      <BaseButton
+          variant="ghost"
+          size="sm"
           :class="{ 'grid-active': showGrid }"
           :aria-pressed="showGrid"
           title="Toggle grid visibility"
           @click="showGrid = !showGrid"
       >
         {{ showGrid ? 'Hide grid' : 'Show grid' }}
-      </button>
+      </BaseButton>
 
     </div>
 
@@ -1163,63 +1167,29 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
 
     <!-- Preview toolbar -->
 
-    <div class="preview-toolbar">
-
-      <div class="zoom-controls">
-
-        <button
-            type="button"
-            class="zoom-button"
-            aria-label="Zoom out"
-            :disabled="zoom <= MIN_ZOOM"
-            @click="changeZoom(-25)"
-        >
-          −
-        </button>
-
-        <span class="zoom-value">
-          {{ zoom }}%
-        </span>
-
-        <button
-            type="button"
-            class="zoom-button"
-            aria-label="Zoom in"
-            :disabled="zoom >= MAX_ZOOM"
-            @click="changeZoom(25)"
-        >
-          +
-        </button>
-
-      </div>
-
       <div class="preview-toolbar">
 
         <div class="zoom-controls">
 
-          <button
-              type="button"
+          <BaseIconButton
+              icon="minus"
+              label="Zoom out"
               class="zoom-button"
-              aria-label="Zoom out"
               :disabled="zoom <= MIN_ZOOM"
               @click="changeZoom(-25)"
-          >
-            −
-          </button>
+          />
 
           <span class="zoom-value">
             {{ zoom }}%
         </span>
 
-          <button
-              type="button"
+          <BaseIconButton
+              icon="plus"
+              label="Zoom in"
               class="zoom-button"
-              aria-label="Zoom in"
               :disabled="zoom >= MAX_ZOOM"
               @click="changeZoom(25)"
-          >
-            +
-          </button>
+          />
 
         </div>
 
@@ -1233,8 +1203,6 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
         </BaseButton>
 
       </div>
-
-    </div>
 
     <!-- Selection status -->
 
@@ -1320,7 +1288,7 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
 
     </details>
 
-  </section>
+  </BaseCard>
 </template>
 
 <style scoped>
@@ -1724,25 +1692,27 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
   background: var(--control-bg);
 }
 
-.zoom-button {
+.zoom-controls .zoom-button {
   width: 34px;
+  min-width: 34px;
   height: 30px;
 
+  padding: 0;
+
   border: 0;
+  border-radius: 0;
 
   background: transparent;
-  color: var(--text-h);
 
-  font-size: 18px;
+  color: var(--text-h);
 }
 
-.zoom-button:hover:not(:disabled) {
+.zoom-controls .zoom-button:hover:not(:disabled) {
   color: var(--accent);
-
   background: var(--accent-bg);
 }
 
-.zoom-button:disabled {
+.zoom-controls .zoom-button:disabled {
   opacity: 0.4;
 }
 

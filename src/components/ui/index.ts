@@ -12,3 +12,21 @@ export { default as BaseSelect }
 
 export { default as BaseLabel }
     from './BaseLabel.vue'
+
+export { default as BaseIcon }
+    from './BaseIcon.vue'
+
+export { default as BaseIconButton }
+    from './BaseIconButton.vue'
+
+export { default as BaseCard }
+    from './BaseCard.vue'
+
+export { default as BaseDivider }
+    from './BaseDivider.vue'
+
+export { default as BaseCheckbox }
+    from './BaseCheckbox.vue'
+
+export type { IconName }
+    from './icons'
