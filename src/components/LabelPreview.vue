@@ -12,10 +12,13 @@ import {
 import type { PrintEditor } from '../composables/usePrintEditor'
 import type { EditorItem, Box } from '../types/printer'
 import { DOTS_PER_MM } from '../services/printerService'
+
 import {
   BaseButton,
   BaseIconButton,
-  BaseCard
+  BaseCard,
+  BaseBadge,
+  BaseTooltip
 } from './ui'
 
 const props = defineProps<{
@@ -1193,14 +1196,24 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
 
         </div>
 
-        <BaseButton
-            variant="ghost"
-            size="sm"
-            title="Fit label to workspace width"
-            @click="fitWidth"
+        <BaseTooltip
+            id="fit-width-tooltip"
+            text="Fit label to workspace width"
+            placement="top"
         >
-          Fit width
-        </BaseButton>
+          <template #default="{ describedBy }">
+
+            <BaseButton
+                variant="ghost"
+                size="sm"
+                :aria-describedby="describedBy"
+                @click="fitWidth"
+            >
+              Fit width
+            </BaseButton>
+
+          </template>
+        </BaseTooltip>
 
       </div>
 
@@ -1221,19 +1234,13 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
         <span>{{ dirDegrees(selected.dir) }}°</span>
       </div>
 
-      <span
-          v-if="editingId !== null"
-          class="selection-count"
-      >
-        Editing
-      </span>
-
-      <span
-          v-else
-          class="selection-count"
-      >
-        {{ selectedIds.length }} selected
-      </span>
+      <BaseBadge variant="accent">
+        {{
+          editingId !== null
+              ? 'Editing'
+              : `${selectedIds.length} selected`
+        }}
+      </BaseBadge>
 
     </div>
 
@@ -1754,13 +1761,6 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
   color: var(--text);
 
   font: 11px var(--mono);
-}
-
-.selection-count {
-  color: var(--accent);
-
-  font-size: 11px;
-  font-weight: 600;
 }
 
 /* ---------- Help ---------- */
