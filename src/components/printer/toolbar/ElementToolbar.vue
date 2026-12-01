@@ -76,7 +76,7 @@ const groups: ToolbarGroup[] = [
         type: 'barcode',
         label: 'Barcode',
         icon: 'barcode',
-        available: false
+        available: true
       },
       {
         type: 'qr',
@@ -144,7 +144,7 @@ const groups: ToolbarGroup[] = [
             :disabled="
                 disabled ||
                 !tool.available ||
-                (tool.type === 'text' && !canAddText)
+                !canAddText
             "
             :title="
                 tool.available
@@ -273,7 +273,6 @@ const groups: ToolbarGroup[] = [
   color: var(--text-muted);
 
   font-size: var(--font-xs);
-
   text-align: center;
 
   user-select: none;

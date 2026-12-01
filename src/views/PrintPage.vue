@@ -2,7 +2,8 @@
 import {
   computed,
   nextTick,
-  ref
+  ref,
+  watch
 } from 'vue'
 
 /* ---------- Components ---------- */
@@ -43,7 +44,8 @@ const {
   selectedElements,
   canAddElement,
   status,
-  addItem
+  addItem,
+  addBarcode
 } = editor
 
 /* ---------- Navigation ---------- */
@@ -74,6 +76,8 @@ const showTextFormatting = computed(() =>
 
 /* ---------- Element insertion ---------- */
 
+/* ---------- Element insertion ---------- */
+
 const handleInsertElement = async (
     type: LabelElementType | 'icon'
 ) => {
@@ -101,10 +105,42 @@ const handleInsertElement = async (
       break
     }
 
+    case 'barcode': {
+
+      addBarcode()
+
+      activeSection.value = null
+
+      await nextTick()
+
+      document
+          .getElementById('barcode-value')
+          ?.focus()
+
+      break
+    }
+
     default:
       break
   }
 }
+
+/* ---------- Dynamic properties panel ---------- */
+
+watch(
+    () => selectedElement.value?.id,
+    () => {
+      const element = selectedElement.value
+
+      if (
+          element &&
+          element.type !== 'text' &&
+          activeSection.value === 'text'
+      ) {
+        activeSection.value = null
+      }
+    }
+)
 </script>
 
 <template>

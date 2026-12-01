@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue'
+import BarcodeProperties
+  from './printer/properties/BarcodeProperties.vue'
 
 /* ---------- Services ---------- */
 
@@ -258,6 +260,12 @@ watch(selectedIds, () => {
         </p>
 
       </div>
+
+      <BarcodeProperties
+          v-if="selectedElement.type === 'barcode'"
+          :element="selectedElement"
+          :disabled="loading"
+      />
 
       <!-- Shared geometry -->
 

@@ -59,7 +59,10 @@ const {
 
 /* ---------- Renderable elements ---------- */
 
-const renderableTypes = new Set<LabelElementType>(['text'])
+const renderableTypes = new Set<LabelElementType>([
+  'text',
+  'barcode'
+])
 
 const visibleElements = computed(() =>
     elements.value.filter(element =>

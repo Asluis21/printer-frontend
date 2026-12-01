@@ -20,6 +20,7 @@ import {
 
 import {
     createTextElement,
+    createBarcodeElement,
     isTextElement,
     type TextElementOverrides
 } from '../utils/labelElements'
@@ -310,6 +311,14 @@ export function usePrintEditor() {
 
                 fontSize: base?.fontSize ?? 12
             })
+        )
+    }
+
+    /* ---------- Barcode insertion ---------- */
+
+    const addBarcode = () => {
+        return addElement(id =>
+            createBarcodeElement(id)
         )
     }
 
@@ -643,7 +652,9 @@ export function usePrintEditor() {
         reset,
         reuse,
         onSubmit,
-        updateSelectedText
+        updateSelectedText,
+
+        addBarcode
     }
 }
 

@@ -1,7 +1,8 @@
 import type {
     LabelElement,
     LabelTextStyle,
-    TextElement
+    TextElement,
+    BarcodeElement
 } from '../types/label'
 
 /* ---------- Default values ---------- */
@@ -56,4 +57,38 @@ export const createTextElement = (
         ...DEFAULT_TEXT_STYLE,
         ...over.style
     }
+})
+
+/* ---------- Barcode element overrides ---------- */
+
+export type BarcodeElementOverrides =
+    Partial<Omit<BarcodeElement, 'id' | 'type'>>
+
+/* ---------- Barcode element factory ---------- */
+
+export const createBarcodeElement = (
+    id: number,
+    over: BarcodeElementOverrides = {}
+): BarcodeElement => ({
+    id,
+
+    type: 'barcode',
+
+    x: over.x ?? 50,
+    y: over.y ?? 100,
+
+    dir: over.dir ?? 1,
+
+    locked: over.locked ?? false,
+    visible: over.visible ?? true,
+
+    value: over.value ?? '123456789012',
+
+    format: over.format ?? 'CODE128',
+
+    moduleWidth: over.moduleWidth ?? 2,
+
+    height: over.height ?? 80,
+
+    showText: over.showText ?? true
 })
