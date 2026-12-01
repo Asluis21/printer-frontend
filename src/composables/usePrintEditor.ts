@@ -373,37 +373,41 @@ export function usePrintEditor() {
         rows: 2
     })
 
-    const gridCount = computed(() =>
-        Math.min(
-            clamp(
-                Math.round(grid.cols) || 1,
-                1,
-                10
-            ) *
-            clamp(
-                Math.round(grid.rows) || 1,
-                1,
-                10
-            ),
-            MAX_ITEMS
+    const gridCount = computed(() => {
+        const cols = clamp(
+            Math.round(grid.cols) || 1,
+            1,
+            10
         )
-    )
+
+        const rows = clamp(
+            Math.round(grid.rows) || 1,
+            1,
+            10
+        )
+
+        const nonTextCount = elements.value.filter(
+            element => !isTextElement(element)
+        ).length
+
+        const availableSlots = Math.max(
+            0,
+            MAX_ITEMS - nonTextCount
+        )
+
+        return Math.min(
+            cols * rows,
+            availableSlots
+        )
+    })
 
     /* ---------- Grid generation ---------- */
 
     const fillGrid = () => {
-
-        if (loading.value) return
-
-        if (hasUnsupportedElements.value) {
-
-            sentOk.value = false
-
-            error.value =
-                'Grid generation currently supports text elements only.'
-
-            return
-        }
+        if (
+            loading.value ||
+            gridCount.value === 0
+        ) return
 
         const cols = clamp(
             Math.round(grid.cols) || 1,
@@ -417,40 +421,45 @@ export function usePrintEditor() {
             10
         )
 
-        const style =
-            selected.value ??
-            items.value[0]
+        const previousTexts = items.value
+
+        const preservedElements = elements.value.filter(
+            element => !isTextElement(element)
+        )
+
+        const style = selected.value ?? previousTexts[0]
 
         const pad = 20
 
-        const next = Array.from(
+        const nextTexts = Array.from(
             { length: gridCount.value },
-            (_, i) =>
-                newItem({
-                    text: items.value[i]?.text ?? '',
+            (_, i) => createTextElement(nextId++, {
+                text: previousTexts[i]?.text ?? '',
 
-                    x: Math.round(
-                        ((i % cols) * LABEL_WIDTH) / cols
-                    ) + pad,
+                x: Math.round(
+                    ((i % cols) * LABEL_WIDTH) / cols
+                ) + pad,
 
-                    y: Math.round(
-                        (
-                            Math.floor(i / cols) *
-                            LABEL_HEIGHT
-                        ) / rows
-                    ) + pad,
+                y: Math.round(
+                    (Math.floor(i / cols) * LABEL_HEIGHT) / rows
+                ) + pad,
 
-                    font: style?.font ?? 'Univers',
+                font: style?.font ?? 'Univers',
 
-                    fontSize: style?.fontSize ?? 12
-                })
+                fontSize: style?.fontSize ?? 12,
+
+                style: previousTexts[i]?.style ?? style?.style
+            })
         )
 
-        elements.value = next
+        elements.value = [
+            ...nextTexts,
+            ...preservedElements
+        ]
 
         boxes.value = {}
 
-        selectItem(next[0]!.id)
+        selectItem(nextTexts[0]!.id)
     }
 
     /* ---------- Overflow validation ---------- */
