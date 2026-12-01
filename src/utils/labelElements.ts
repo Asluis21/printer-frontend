@@ -1,11 +1,10 @@
 import type {
+    LabelElement,
     LabelTextStyle,
     TextElement
 } from '../types/label'
 
-/* ==================================================
-   DEFAULT VALUES
-   ================================================== */
+/* ---------- Default values ---------- */
 
 export const DEFAULT_TEXT_STYLE: Readonly<LabelTextStyle> =
     Object.freeze({
@@ -14,9 +13,14 @@ export const DEFAULT_TEXT_STYLE: Readonly<LabelTextStyle> =
         color: '#111111'
     })
 
-/* ==================================================
-   ELEMENT OVERRIDES
-   ================================================== */
+/* ---------- Type guards ---------- */
+
+export const isTextElement = (
+    element: LabelElement
+): element is TextElement =>
+    element.type === 'text'
+
+/* ---------- Element overrides ---------- */
 
 export type TextElementOverrides =
     Partial<
@@ -25,9 +29,7 @@ export type TextElementOverrides =
     style?: Partial<LabelTextStyle>
 }
 
-/* ==================================================
-   TEXT ELEMENT FACTORY
-   ================================================== */
+/* ---------- Text element factory ---------- */
 
 export const createTextElement = (
     id: number,
@@ -51,16 +53,7 @@ export const createTextElement = (
     fontSize: over.fontSize ?? 12,
 
     style: {
-        italic:
-            over.style?.italic
-            ?? DEFAULT_TEXT_STYLE.italic,
-
-        underline:
-            over.style?.underline
-            ?? DEFAULT_TEXT_STYLE.underline,
-
-        color:
-            over.style?.color
-            ?? DEFAULT_TEXT_STYLE.color
+        ...DEFAULT_TEXT_STYLE,
+        ...over.style
     }
 })

@@ -13,5 +13,6 @@ export { default as BaseCheckbox } from './BaseCheckbox.vue'
 export { default as BaseBadge } from './BaseBadge.vue'
 export { default as BaseTooltip } from './BaseTooltip.vue'
 export { default as BaseDialog } from './BaseDialog.vue'
+export { default as BaseTextarea } from './BaseTextarea.vue'
 
 export type { IconName } from './icons'

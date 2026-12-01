@@ -1,14 +1,20 @@
-
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue'
 
-import { FONTS, MAX_ITEMS } from '../services/printerService'
+/* ---------- Services ---------- */
+
+import { FONTS } from '../services/printerService'
+
+/* ---------- Types ---------- */
+
 import type { PrintEditor } from '../composables/usePrintEditor'
+
+/* ---------- Components ---------- */
 
 import {
   BaseButton,
   BaseInput,
-  BaseNumberInput,
+  BaseTextarea,
   BaseSelect,
   BaseBadge
 } from './ui'
@@ -18,18 +24,25 @@ import {
   NumberStepper
 } from './common'
 
-import RotationSelector
-  from './printer/properties/RotationSelector.vue'
+import ElementGeometryFields
+  from './printer/properties/ElementGeometryFields.vue'
+
+/* ---------- Props ---------- */
 
 const props = defineProps<{
   editor: PrintEditor
 }>()
 
+/* ---------- Shared editor state ---------- */
+
 const {
-  items,
+  elements,
   selected,
+  selectedElement,
+  selectedItems,
   selectedIds,
   selectedIndex,
+  canAddElement,
   loading,
   maxX,
   maxY,
@@ -44,14 +57,14 @@ const {
 const bulkText = ref('')
 
 const textInput =
-    ref<InstanceType<typeof BaseInput> | null>(null)
+    ref<InstanceType<typeof BaseTextarea> | null>(null)
 
 /* ---------- Add text ---------- */
 
 const handleAdd = async () => {
   if (
       loading.value ||
-      items.value.length >= MAX_ITEMS
+      !canAddElement.value
   ) return
 
   addItem()
@@ -67,6 +80,7 @@ const applyBulkText = () => {
   if (
       loading.value ||
       selectedIds.value.length < 2 ||
+      selectedItems.value.length !== selectedIds.value.length ||
       !bulkText.value.trim()
   ) return
 
@@ -102,18 +116,20 @@ watch(selectedIds, () => {
     <BaseButton
         variant="ghost"
         class="full-width"
-        :disabled="
-                loading ||
-                items.length >= MAX_ITEMS
-            "
+        :disabled="loading || !canAddElement"
         @click="handleAdd"
     >
       + Add text
     </BaseButton>
 
-    <!-- Single selection -->
+    <!-- Single text selection -->
 
-    <template v-if="selectedIds.length === 1 && selected">
+    <template
+        v-if="
+          selectedIds.length === 1 &&
+          selected
+        "
+    >
 
       <!-- Text content -->
 
@@ -122,22 +138,24 @@ watch(selectedIds, () => {
         <FormField
             input-id="quick-text-content"
             label="Text content"
-            :disabled="loading"
+            :disabled="loading || selected.locked"
         >
+
           <template #meta>
-                        <span class="field-meta">
-                            Text {{ selectedIndex + 1 }}
-                        </span>
+            <span class="field-meta">
+              Text {{ selectedIndex + 1 }}
+            </span>
           </template>
 
-          <BaseInput
+          <BaseTextarea
               id="quick-text-content"
               ref="textInput"
               v-model="selected.text"
               placeholder="Enter text"
-              :disabled="loading"
+              :disabled="loading || selected.locked"
               required
           />
+
         </FormField>
 
       </div>
@@ -151,97 +169,49 @@ watch(selectedIds, () => {
         <FormField
             input-id="quick-font-family"
             label="Font family"
-            :disabled="loading"
+            :disabled="loading || selected.locked"
         >
+
           <BaseSelect
               id="quick-font-family"
               v-model="selected.font"
               :options="FONTS"
-              :disabled="loading"
+              :disabled="loading || selected.locked"
           />
+
         </FormField>
 
         <FormField
             input-id="quick-font-size"
             label="Font size (pt)"
-            :disabled="loading"
+            :disabled="loading || selected.locked"
         >
+
           <NumberStepper
               id="quick-font-size"
               v-model="selected.fontSize"
               :min="4"
               :max="200"
               :step="1"
-              :disabled="loading"
+              :disabled="loading || selected.locked"
               label="font size"
               enforce-bounds
               integer
               required
           />
+
         </FormField>
 
       </div>
 
-      <!-- Position -->
+      <!-- Shared geometry -->
 
-      <div class="tool-group">
-
-        <h3>Position</h3>
-
-        <div class="position-grid">
-
-          <FormField
-              input-id="quick-position-x"
-              label="X (dots)"
-              :disabled="loading"
-          >
-            <BaseNumberInput
-                id="quick-position-x"
-                v-model="selected.x"
-                :min="0"
-                :max="maxX"
-                :step="1"
-                :disabled="loading"
-                enforce-bounds
-                integer
-                required
-            />
-          </FormField>
-
-          <FormField
-              input-id="quick-position-y"
-              label="Y (dots)"
-              :disabled="loading"
-          >
-            <BaseNumberInput
-                id="quick-position-y"
-                v-model="selected.y"
-                :min="0"
-                :max="maxY"
-                :step="1"
-                :disabled="loading"
-                enforce-bounds
-                integer
-                required
-            />
-          </FormField>
-
-        </div>
-
-      </div>
-
-      <!-- Rotation -->
-
-      <div class="tool-group">
-
-        <h3>Rotation</h3>
-
-        <RotationSelector
-            v-model="selected.dir"
-            :disabled="loading"
-        />
-
-      </div>
+      <ElementGeometryFields
+          :element="selected"
+          :max-x="maxX"
+          :max-y="maxY"
+          :disabled="loading"
+      />
 
       <!-- Overflow warning -->
 
@@ -258,9 +228,9 @@ watch(selectedIds, () => {
           variant="danger"
           class="remove-button full-width"
           :disabled="
-                    loading ||
-                    items.length <= 1
-                "
+            loading ||
+            elements.length <= 1
+          "
           @click="removeItem(selected.id)"
       >
         Remove text
@@ -268,9 +238,69 @@ watch(selectedIds, () => {
 
     </template>
 
-    <!-- Multiple selection -->
+    <!-- Generic element selection -->
 
-    <template v-else-if="selectedIds.length > 1">
+    <template
+        v-else-if="
+          selectedIds.length === 1 &&
+          selectedElement
+        "
+    >
+
+      <!-- Element information -->
+
+      <div class="tool-group">
+
+        <h3>Element properties</h3>
+
+        <p class="hint">
+          Type: {{ selectedElement.type }}
+        </p>
+
+      </div>
+
+      <!-- Shared geometry -->
+
+      <ElementGeometryFields
+          :element="selectedElement"
+          :max-x="maxX"
+          :max-y="maxY"
+          :disabled="loading"
+      />
+
+      <!-- Overflow warning -->
+
+      <p
+          v-if="overflows(selectedElement.id)"
+          class="warning"
+      >
+        This element may extend outside the label.
+      </p>
+
+      <!-- Remove element -->
+
+      <BaseButton
+          variant="danger"
+          class="remove-button full-width"
+          :disabled="
+            loading ||
+            elements.length <= 1
+          "
+          @click="removeItem(selectedElement.id)"
+      >
+        Remove element
+      </BaseButton>
+
+    </template>
+
+    <!-- Multiple text selection -->
+
+    <template
+        v-else-if="
+          selectedIds.length > 1 &&
+          selectedItems.length === selectedIds.length
+        "
+    >
 
       <div class="tool-group">
 
@@ -278,7 +308,7 @@ watch(selectedIds, () => {
 
         <p class="hint">
           Update the content of all
-          {{ selectedIds.length }} selected texts.
+          {{ selectedItems.length }} selected texts.
         </p>
 
         <FormField
@@ -286,6 +316,7 @@ watch(selectedIds, () => {
             label="Shared text"
             :disabled="loading"
         >
+
           <BaseInput
               id="quick-bulk-text"
               v-model="bulkText"
@@ -293,15 +324,16 @@ watch(selectedIds, () => {
               :disabled="loading"
               @keydown.enter.stop.prevent="applyBulkText"
           />
+
         </FormField>
 
         <BaseButton
             variant="primary"
             class="full-width"
             :disabled="
-                        loading ||
-                        !bulkText.trim()
-                    "
+              loading ||
+              !bulkText.trim()
+            "
             @click="applyBulkText"
         >
           Apply to selected
@@ -316,21 +348,44 @@ watch(selectedIds, () => {
 
     </template>
 
+    <!-- Mixed element selection -->
+
+    <div
+        v-else-if="selectedIds.length > 1"
+        class="tool-group"
+    >
+
+      <h3>Multiple selection</h3>
+
+      <p class="hint">
+        {{ selectedIds.length }} elements selected.
+      </p>
+
+      <p class="hint">
+        Shared properties are not available
+        for this selection yet.
+      </p>
+
+    </div>
+
     <!-- Empty selection -->
 
-    <div v-else class="empty-selection">
+    <div
+        v-else
+        class="empty-selection"
+    >
 
-            <span class="empty-icon">
-                T
-            </span>
+      <span class="empty-icon">
+        T
+      </span>
 
       <strong>
-        No text selected
+        No element selected
       </strong>
 
       <p class="hint">
-        Select a text on the label to edit its properties.
-        Hold Cmd or Ctrl to select multiple texts.
+        Select an element on the label to edit its properties.
+        Hold Cmd or Ctrl to select multiple elements.
       </p>
 
     </div>
@@ -379,17 +434,6 @@ watch(selectedIds, () => {
   color: var(--accent);
 
   font-size: var(--font-xs);
-}
-
-/* ---------- Position ---------- */
-
-.position-grid {
-  display: grid;
-
-  grid-template-columns:
-        repeat(2, minmax(0, 1fr));
-
-  gap: var(--space-2);
 }
 
 /* ---------- Remove action ---------- */
@@ -442,6 +486,7 @@ watch(selectedIds, () => {
   text-align: center;
 
   gap: var(--space-2);
+
   padding: var(--space-4);
 }
 

@@ -1,4 +1,3 @@
-
 <script setup lang="ts">
 import {
   computed,
@@ -10,8 +9,20 @@ import {
 } from 'vue'
 
 import type { PrintEditor } from '../composables/usePrintEditor'
-import type { EditorItem, Box } from '../types/printer'
+import type { Box } from '../types/printer'
+import type { LabelElement, LabelElementType } from '../types/label'
 import { DOTS_PER_MM } from '../services/printerService'
+import LabelElementRenderer
+  from './printer/elements/LabelElementRenderer.vue'
+
+import {
+  previewFontStyle
+} from '../utils/previewFonts'
+
+import {
+  splitTextLines,
+  textLineStepDots
+} from '../utils/textLayout'
 
 import {
   BaseButton,
@@ -28,9 +39,8 @@ const props = defineProps<{
 }>()
 
 const {
-  items,
-  selected,
-  selectedIndex,
+  elements,
+  selectedElement,
   selectedIds,
   loading,
   label,
@@ -46,6 +56,43 @@ const {
   isSelected,
   selectItem
 } = props.editor
+
+/* ---------- Renderable elements ---------- */
+
+const renderableTypes = new Set<LabelElementType>(['text'])
+
+const visibleElements = computed(() =>
+    elements.value.filter(element =>
+        element.visible && renderableTypes.has(element.type)
+    )
+)
+
+const selected = computed(() => {
+  const element = selectedElement.value
+
+  return element && visibleElements.value.some(
+      candidate => candidate.id === element.id
+  ) ? element : null
+})
+
+const elementIndex = (element: LabelElement) =>
+    elements.value
+        .filter(candidate => candidate.type === element.type)
+        .findIndex(candidate => candidate.id === element.id)
+
+const elementNames: Record<LabelElementType, string> = {
+  text: 'Text',
+  barcode: 'Barcode',
+  qr: 'QR code',
+  datamatrix: 'Data Matrix',
+  image: 'Image',
+  rectangle: 'Rectangle',
+  circle: 'Circle',
+  line: 'Line'
+}
+
+const elementName = (element: LabelElement) =>
+    `${elementNames[element.type]} ${elementIndex(element) + 1}`
 
 /* ---------- Workspace controls ---------- */
 
@@ -327,136 +374,6 @@ watch(zoom, syncRulers, {
   flush: 'post'
 })
 
-/* ---------- Preview fonts ---------- */
-
-type PreviewFont = {
-  family: string
-  weight?: number
-  stretch?: string
-}
-
-const SANS =
-    '"Univers", "Helvetica Neue", Helvetica, Arial, sans-serif'
-
-const CONDENSED =
-    '"Univers Condensed", "Arial Narrow", Arial, sans-serif'
-
-const SERIF =
-    '"Times New Roman", Times, serif'
-
-const MONO =
-    '"Andale Mono", Menlo, Consolas, "Courier New", monospace'
-
-const MONO_821 =
-    'Menlo, Consolas, "DejaVu Sans Mono", monospace'
-
-const previewFonts: Record<string, PreviewFont> = {
-  'Univers': {
-    family: SANS
-  },
-
-  'Univers Bold': {
-    family: SANS,
-    weight: 700
-  },
-
-  'Univers Condensed Bold': {
-    family: CONDENSED,
-    weight: 700,
-    stretch: 'condensed'
-  },
-
-  'Univers Extra Condensed': {
-    family: CONDENSED,
-    stretch: 'extra-condensed'
-  },
-
-  'CG Times': {
-    family: SERIF
-  },
-
-  'CG Times Bold': {
-    family: SERIF,
-    weight: 700
-  },
-
-  'Century Schoolbook Roman': {
-    family: '"Century Schoolbook", Georgia, serif'
-  },
-
-  'Dutch 801 Roman': {
-    family: SERIF
-  },
-
-  'CG Triumvirate Condensed Bold': {
-    family: CONDENSED,
-    weight: 700,
-    stretch: 'condensed'
-  },
-
-  'Andale Mono': {
-    family: MONO
-  },
-
-  'Andale Mono Bold': {
-    family: MONO,
-    weight: 700
-  },
-
-  'Monospace 821': {
-    family: MONO_821
-  },
-
-  'Monospace 821 Bold': {
-    family: MONO_821,
-    weight: 700
-  },
-
-  'Letter Gothic': {
-    family: '"Letter Gothic", "Courier New", monospace'
-  },
-
-  'OCR A': {
-    family: '"OCR A Std", "OCR-A", monospace'
-  },
-
-  'OCR B': {
-    family: '"OCR B", "OCR-B", monospace'
-  }
-}
-
-const previewFontStyle = (font: string) => {
-  const f =
-      previewFonts[font] ??
-      previewFonts['Univers']!
-
-  return {
-    fontFamily: f.family,
-    fontWeight: f.weight ?? 400,
-    fontStretch: f.stretch ?? 'normal'
-  }
-}
-
-/* ---------- Text formatting ---------- */
-
-const itemFontStyle = (item: EditorItem) => {
-  return {
-    ...previewFontStyle(item.font),
-
-    fontStyle: item.style.italic
-        ? 'italic'
-        : 'normal',
-
-    textDecoration: item.style.underline
-        ? 'underline'
-        : 'none',
-
-    fill: item.text
-        ? item.style.color
-        : undefined
-  }
-}
-
 /* ---------- Measure SVG elements ---------- */
 
 const itemEls = new Map<number, SVGGElement>()
@@ -472,7 +389,7 @@ const setItemEl = (id: number, el: unknown) => {
 const measure = () => {
   const next: Record<number, Box> = {}
 
-  for (const item of items.value) {
+  for (const item of visibleElements.value) {
     const el = itemEls.get(item.id)
 
     if (!el?.isConnected) continue
@@ -491,7 +408,7 @@ const measure = () => {
 }
 
 watch(
-    items,
+    visibleElements,
     () => nextTick(measure),
     { deep: true }
 )
@@ -507,15 +424,19 @@ onMounted(() => {
 const editingId = ref<number | null>(null)
 
 const inlineInput =
-    ref<HTMLInputElement | null>(null)
+    ref<HTMLTextAreaElement | null>(null)
 
 let originalText = ''
 
-const editingItem = computed(() =>
-    items.value.find(
-        item => item.id === editingId.value
-    ) ?? null
-)
+const editingItem = computed(() => {
+  const element = visibleElements.value.find(
+      item => item.id === editingId.value
+  )
+
+  return element?.type === 'text' && !element.locked
+      ? element
+      : null
+})
 
 /* ---------- Dynamic editor dimensions ---------- */
 
@@ -555,15 +476,23 @@ const editorWidth = computed(() => {
   )
 })
 
-const editorHeight = computed(() =>
-    Math.min(
-        label.height,
-        Math.max(
-            40,
-            Math.ceil(editorFontSize.value * 1.4) + 12
-        )
-    )
-)
+const editorHeight = computed(() => {
+  const lineCount = splitTextLines(
+      editingItem.value?.text ?? ''
+  ).length
+
+  const lineStep = textLineStepDots(
+      editorFontSize.value
+  )
+
+  return Math.min(
+      label.height,
+      Math.max(
+          40,
+          lineCount * lineStep + 12
+      )
+  )
+})
 
 /* ---------- Inline editor position ---------- */
 
@@ -611,18 +540,23 @@ const inlineEditorStyle = computed(() => {
 
     color: item.style.color,
 
-    lineHeight: '1.2'
+    lineHeight: `${
+        textLineStepDots(editorFontSize.value)
+    }px`
   }
 })
 
 /* ---------- Start editing ---------- */
 
 const startEditing = async (
-    item: EditorItem,
+    item: LabelElement,
     e?: MouseEvent
 ) => {
   if (
       loading.value ||
+      item.type !== 'text' ||
+      item.locked ||
+      !item.visible ||
       e?.metaKey ||
       e?.ctrlKey
   ) return
@@ -680,11 +614,19 @@ const onInlineKeydown = (e: KeyboardEvent) => {
 
   if (e.isComposing) return
 
-  if (e.key === 'Enter') {
+  if (
+      e.key === 'Enter' &&
+      e.altKey &&
+      !e.metaKey &&
+      !e.ctrlKey
+  ) {
     e.preventDefault()
 
     finishEditing(false, true)
+    return
   }
+
+  // Plain Enter inserts a line break in the textarea.
 
   if (e.key === 'Escape') {
     e.preventDefault()
@@ -727,7 +669,7 @@ let activeDrag: {
 } | null = null
 
 const onItemPointerDown = (
-    item: EditorItem,
+    item: LabelElement,
     e: PointerEvent
 ) => {
   if (
@@ -744,6 +686,11 @@ const onItemPointerDown = (
 
   if (multiple) {
     e.preventDefault()
+    onPointerUp()
+    return
+  }
+
+  if (item.locked) {
     onPointerUp()
     return
   }
@@ -789,6 +736,7 @@ const onPointerMove = (e: PointerEvent) => {
       drag.pointerId !== e.pointerId ||
       selectedIds.value.length !== 1 ||
       !item ||
+      item.locked ||
       item.id !== drag.id
   ) return
 
@@ -852,9 +800,9 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
 
   const item = selected.value
 
-  if (!item) return
+  if (!item || item.locked) return
 
-  if (e.key === 'F2') {
+  if (e.key === 'F2' && item.type === 'text') {
     e.preventDefault()
 
     void startEditing(item)
@@ -995,7 +943,7 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
               tabindex="0"
               role="group"
               :aria-label="
-              `Label preview. ${selectedIds.length} texts selected.`
+              `Label preview. ${selectedIds.length} elements selected.`
             "
               @pointerdown="finishEditing()"
               @pointermove="onPointerMove"
@@ -1064,39 +1012,37 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
               />
             </template>
 
-            <!-- Text elements -->
+            <!-- Label elements -->
 
             <g
-                v-for="(item, index) in items"
+                v-for="item in visibleElements"
                 :key="item.id"
                 :ref="el => setItemEl(item.id, el)"
             >
+
               <g
                   :transform="`rotate(
-                  ${dirDegrees(item.dir)}
-                  ${item.x}
-                  ${item.y}
-                )`"
+        ${dirDegrees(item.dir)}
+        ${item.x}
+        ${item.y}
+      )`"
               >
-                <text
-                    :x="item.x"
-                    :y="item.y"
-                    :font-size="ptToDots(item.fontSize)"
-                    :style="itemFontStyle(item)"
-                    dominant-baseline="hanging"
-                    class="label-text"
-                    :class="{
-                    placeholder: !item.text,
-                    'being-edited': editingId === item.id
-                  }"
-                >{{ item.text || `Text ${index + 1}` }}</text>
+
+                <LabelElementRenderer
+                    :element="item"
+                    :index="elementIndex(item)"
+                    :pt-to-dots="ptToDots"
+                    :editing="editingId === item.id"
+                />
+
               </g>
+
             </g>
 
             <!-- Selection areas -->
 
             <template
-                v-for="item in items"
+                v-for="item in visibleElements"
                 :key="`hit-${item.id}`"
             >
               <rect
@@ -1121,7 +1067,7 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
               />
             </template>
 
-            <!-- Text origin -->
+            <!-- Element origin -->
 
             <circle
                 v-if="
@@ -1149,15 +1095,15 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
                 @click.stop
                 @dblclick.stop
             >
-              <input
+              <textarea
                   ref="inlineInput"
                   v-model="editingItem.text"
                   :style="inlineEditorStyle"
-                  type="text"
                   class="inline-input"
                   aria-label="Edit label text"
                   autocomplete="off"
                   spellcheck="false"
+                  wrap="off"
                   :disabled="loading"
                   @keydown="onInlineKeydown"
                   @blur="finishEditing()"
@@ -1227,7 +1173,7 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
           v-if="selected && selectedIds.length === 1"
           class="coordinates"
       >
-        <span>Text {{ selectedIndex + 1 }}</span>
+        <span>{{ elementName(selected) }}</span>
 
         <span>X: {{ selected.x }}</span>
 
@@ -1254,6 +1200,16 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
         <KeyboardShortcut>Double-click</KeyboardShortcut>
         Edit text
     </span>
+
+      <span>
+        <KeyboardShortcut>Enter</KeyboardShortcut>
+        New line while editing
+      </span>
+
+      <span>
+        <KeyboardShortcut>Alt + Enter</KeyboardShortcut>
+        Confirm edit
+      </span>
 
       <span>
         <KeyboardShortcut>Drag</KeyboardShortcut>
@@ -1559,26 +1515,6 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
   pointer-events: none;
 }
 
-/* ---------- Label typography ---------- */
-
-.label-text {
-  fill: var(--label-ink);
-
-  font-synthesis: weight style;
-
-  white-space: pre;
-
-  pointer-events: none;
-}
-
-.label-text.placeholder {
-  fill: rgba(0, 0, 0, 0.3);
-}
-
-.label-text.being-edited {
-  opacity: 0;
-}
-
 /* ---------- Selection ---------- */
 
 .hit {
@@ -1663,6 +1599,10 @@ const onPreviewKeydown = (e: KeyboardEvent) => {
   box-shadow: none;
 
   cursor: text;
+
+  resize: none;
+  overflow: auto;
+  white-space: pre;
 
   user-select: text;
   -webkit-user-select: text;

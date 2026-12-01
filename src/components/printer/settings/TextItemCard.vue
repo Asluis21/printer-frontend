@@ -6,8 +6,8 @@ import { FONTS } from '../../../services/printerService'
 import {
   BaseButton,
   BaseIcon,
+  BaseTextarea,
   BaseIconButton,
-  BaseInput,
   BaseNumberInput,
   BaseSelect
 } from '../../ui'
@@ -121,7 +121,7 @@ const onSelect = (event: MouseEvent) => {
           label="Content"
           :disabled="disabled"
       >
-        <BaseInput
+        <BaseTextarea
             :id="`item-text-${item.id}`"
             v-model="item.text"
             :placeholder="`Text ${index + 1}`"

@@ -122,7 +122,8 @@ const onInvalid = async (event: Event) => {
 
   if (
       !(field instanceof HTMLInputElement) &&
-      !(field instanceof HTMLSelectElement)
+      !(field instanceof HTMLSelectElement) &&
+      !(field instanceof HTMLTextAreaElement)
   ) return
 
   handlingInvalid = true

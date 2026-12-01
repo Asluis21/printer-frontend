@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import {
+  computed,
+  nextTick,
+  ref
+} from 'vue'
 
 /* ---------- Components ---------- */
 
@@ -17,10 +21,6 @@ import ElementToolbar
 
 import { usePrintEditor } from '../composables/usePrintEditor'
 
-/* ---------- Services ---------- */
-
-import { MAX_ITEMS } from '../services/printerService'
-
 /* ---------- Types ---------- */
 
 import type { LabelElementType } from '../types/label'
@@ -35,18 +35,21 @@ const {
   loading,
   reuse,
   reset,
-  items,
+  elements,
   copies,
   selectedIds,
   selectedId,
-  selected,
+  selectedElement,
+  selectedElements,
+  canAddElement,
   status,
   addItem
 } = editor
 
 /* ---------- Navigation ---------- */
 
-const activeSection = ref<ActiveEditorSection>(null)
+const activeSection =
+    ref<ActiveEditorSection>(null)
 
 const formId = 'print-form'
 
@@ -60,21 +63,28 @@ const panelName = computed(() =>
         }[activeSection.value])
 )
 
-/* ---------- Element insertion ---------- */
+/* ---------- Formatting visibility ---------- */
 
-const canAddText = computed(() =>
-    items.value.length < MAX_ITEMS
+const showTextFormatting = computed(() =>
+    activeSection.value === null &&
+    selectedElements.value.every(
+        element => element.type === 'text'
+    )
 )
+
+/* ---------- Element insertion ---------- */
 
 const handleInsertElement = async (
     type: LabelElementType | 'icon'
 ) => {
-  if (loading.value) return
+  if (
+      loading.value ||
+      !canAddElement.value
+  ) return
 
   switch (type) {
 
     case 'text': {
-      if (!canAddText.value) return
 
       addItem()
 
@@ -110,6 +120,8 @@ const handleInsertElement = async (
         @clear="reset"
     />
 
+    <!-- Notifications -->
+
     <ToastNotification
         :status="status"
         :loading="loading"
@@ -133,7 +145,7 @@ const handleInsertElement = async (
         />
 
         <TextFormatting
-            v-if="activeSection === null"
+            v-if="showTextFormatting"
             :editor="editor"
         />
 
@@ -148,7 +160,7 @@ const handleInsertElement = async (
 
         <ElementToolbar
             :disabled="loading"
-            :can-add-text="canAddText"
+            :can-add-text="canAddElement"
             @insert="handleInsertElement"
         />
 
@@ -179,11 +191,13 @@ const handleInsertElement = async (
 
     <footer class="status-bar">
 
+      <!-- Element information -->
+
       <div class="status-group">
 
         <span>
-          {{ items.length }}
-          {{ items.length === 1 ? 'text' : 'texts' }}
+          {{ elements.length }}
+          {{ elements.length === 1 ? 'element' : 'elements' }}
         </span>
 
         <span class="selected-count">
@@ -191,16 +205,24 @@ const handleInsertElement = async (
         </span>
 
         <span
-            v-if="selected && selectedIds.length === 1"
+            v-if="
+              selectedElement &&
+              selectedIds.length === 1
+            "
         >
-          X: {{ selected.x }} · Y: {{ selected.y }}
+          X: {{ selectedElement.x }} ·
+          Y: {{ selectedElement.y }}
         </span>
 
       </div>
 
+      <!-- Active panel -->
+
       <span>
         {{ panelName }}
       </span>
+
+      <!-- Copies -->
 
       <span>
         {{ copies }}
@@ -224,6 +246,7 @@ const handleInsertElement = async (
     auto;
 
   height: 100dvh;
+
   min-width: 0;
 
   text-align: left;
@@ -242,6 +265,7 @@ const handleInsertElement = async (
   gap: var(--space-2);
 
   min-height: 0;
+
   padding: var(--space-2);
 }
 
@@ -251,11 +275,13 @@ const handleInsertElement = async (
 .preview-panel,
 .history-panel {
   min-width: 0;
+
   min-height: 0;
 
   overflow: auto;
 
   scrollbar-width: thin;
+
   scrollbar-color: var(--border) transparent;
 }
 
@@ -281,6 +307,7 @@ const handleInsertElement = async (
 
   align-items: center;
   justify-content: space-between;
+
   flex-wrap: wrap;
 
   gap: 8px 18px;
@@ -300,6 +327,7 @@ const handleInsertElement = async (
   display: flex;
 
   align-items: center;
+
   flex-wrap: wrap;
 
   gap: 8px 16px;
@@ -314,6 +342,7 @@ const handleInsertElement = async (
 @media (max-width: 1100px) {
   .studio {
     height: auto;
+
     min-height: 100dvh;
 
     grid-template-rows:

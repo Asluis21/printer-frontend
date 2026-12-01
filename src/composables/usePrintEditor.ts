@@ -1,67 +1,135 @@
 import { computed, reactive, ref } from 'vue'
+
+/* ---------- Composables ---------- */
+
 import { usePrinter } from './usePrinter'
+
+/* ---------- Services ---------- */
+
 import {
     DOTS_PER_MM,
     LABEL_HEIGHT,
     LABEL_WIDTH,
     MAX_ITEMS,
+    MAX_COPIES,
     buildPrintPayload,
     type PrintItem
 } from '../services/printerService'
 
+/* ---------- Element utilities ---------- */
+
 import {
     createTextElement,
+    isTextElement,
     type TextElementOverrides
 } from '../utils/labelElements'
 
+/* ---------- Types ---------- */
+
 import type {
-    EditorItem,
+    LabelElement,
+    TextElement
+} from '../types/label'
+
+import type {
     HistoryEntry,
     Box
 } from '../types/printer'
 
 export function usePrintEditor() {
+
     const { loading, error, sendJob } = usePrinter()
+
+    /* ---------- Element factories ---------- */
 
     let nextId = 1
 
     const newItem = (
         over: TextElementOverrides = {}
-    ): EditorItem => {
-        return createTextElement(
-            nextId++,
-            over
-        )
-    }
+    ): TextElement =>
+        createTextElement(nextId++, over)
 
-    const firstItem = () => newItem({ x: 50, y: 200 })
+    const firstItem = () =>
+        newItem({ x: 50, y: 200 })
 
-    const items = ref<EditorItem[]>([firstItem()])
+    /* ---------- Document state ---------- */
+
+    const elements = ref<LabelElement[]>([
+        firstItem()
+    ])
+
     const copies = ref(1)
-    const selectedId = ref<number | null>(items.value[0]!.id)
-    const selectedIds = ref<number[]>([items.value[0]!.id])
 
-    const selectedItems = computed(() =>
-        items.value.filter(item =>
-            selectedIds.value.includes(item.id)
+    const items = computed(() =>
+        elements.value.filter(isTextElement)
+    )
+
+    const canAddElement = computed(() =>
+        elements.value.length < MAX_ITEMS
+    )
+
+    const hasUnsupportedElements = computed(() =>
+        elements.value.some(
+            element => !isTextElement(element)
         )
     )
 
-    const isSelected = (id: number): boolean => {
-        return selectedIds.value.includes(id)
-    }
-    const sentOk = ref(false)
+    /* ---------- Selection state ---------- */
 
-    const history = ref<HistoryEntry[]>([])
-    const boxes = ref<Record<number, Box>>({})
+    const selectedId = ref<number | null>(
+        elements.value[0]!.id
+    )
 
-    const selected = computed(() =>
-        items.value.find(i => i.id === selectedId.value) ?? null
+    const selectedIds = ref<number[]>([
+        elements.value[0]!.id
+    ])
+
+    const selectedElement = computed(() =>
+        elements.value.find(
+            element => element.id === selectedId.value
+        ) ?? null
+    )
+
+    const selectedElements = computed(() =>
+        elements.value.filter(
+            element =>
+                selectedIds.value.includes(element.id)
+        )
+    )
+
+    const selected = computed(() => {
+        const element = selectedElement.value
+
+        return element && isTextElement(element)
+            ? element
+            : null
+    })
+
+    const selectedItems = computed(() =>
+        selectedElements.value.filter(isTextElement)
     )
 
     const selectedIndex = computed(() =>
-        items.value.findIndex(i => i.id === selectedId.value)
+        items.value.findIndex(
+            item => item.id === selectedId.value
+        )
     )
+
+    const isSelected = (id: number): boolean =>
+        selectedIds.value.includes(id)
+
+    /* ---------- Print state ---------- */
+
+    const sentOk = ref(false)
+
+    const history = ref<HistoryEntry[]>([])
+
+    const boxes = ref<Record<number, Box>>({})
+
+    const unsupportedMessage =
+        'Some label elements are not supported by the print server yet.'
+
+    /* ---------- Label configuration ---------- */
 
     const maxX = LABEL_WIDTH - 1
     const maxY = LABEL_HEIGHT - 1
@@ -71,7 +139,13 @@ export function usePrintEditor() {
         height: LABEL_HEIGHT
     }
 
-    const clamp = (value: number, min: number, max: number) =>
+    /* ---------- Utilities ---------- */
+
+    const clamp = (
+        value: number,
+        min: number,
+        max: number
+    ) =>
         Math.min(Math.max(value, min), max)
 
     const toMm = (dots: number) =>
@@ -83,18 +157,29 @@ export function usePrintEditor() {
     const dirDegrees = (dir: number) =>
         (dir - 1) * 90
 
+    /* ---------- Print payload ---------- */
+
     const toRequestItems = (
-        list: EditorItem[]
-    ): Required<PrintItem>[] => {
-        return buildPrintPayload({
+        list: TextElement[]
+    ): Required<PrintItem>[] =>
+        buildPrintPayload({
             items: list
         }).items
-    }
 
-    const endpoint = `${import.meta.env.VITE_API_URL ?? ''}/printer/print`
+    const endpoint =
+        `${import.meta.env.VITE_API_URL ?? ''}/printer/print`
 
-    const payload = computed(() =>
-        JSON.stringify(
+    const payload = computed(() => {
+
+        if (hasUnsupportedElements.value) {
+            return JSON.stringify(
+                { error: unsupportedMessage },
+                null,
+                2
+            )
+        }
+
+        return JSON.stringify(
             buildPrintPayload({
                 copies: copies.value,
                 items: items.value
@@ -102,7 +187,9 @@ export function usePrintEditor() {
             null,
             2
         )
-    )
+    })
+
+    /* ---------- Status ---------- */
 
     const status = computed<{
         kind: 'error' | 'success'
@@ -126,53 +213,151 @@ export function usePrintEditor() {
         return null
     })
 
-    const addItem = () => {
-        if (items.value.length >= MAX_ITEMS) return
+    /* ---------- Element selection ---------- */
 
-        const base = selected.value ?? items.value.at(-1)
+    const selectItem = (
+        id: number,
+        multiple = false
+    ) => {
 
-        const item = newItem({
-            x: base?.x ?? 20,
-            y: base
-                ? clamp(
-                    Math.round(base.y + ptToDots(base.fontSize) * 1.3),
-                    0,
-                    maxY
+        if (!elements.value.some(
+            element => element.id === id
+        )) return
+
+        if (!multiple) {
+            selectedIds.value = [id]
+            selectedId.value = id
+            return
+        }
+
+        if (isSelected(id)) {
+
+            selectedIds.value =
+                selectedIds.value.filter(
+                    selected => selected !== id
                 )
-                : 20,
-            font: base?.font ?? 'Univers',
-            fontSize: base?.fontSize ?? 12
-        })
 
-        items.value.push(item)
-        selectItem(item.id)
+            if (selectedId.value === id) {
+                selectedId.value =
+                    selectedIds.value.at(-1) ?? null
+            }
+
+        } else {
+
+            selectedIds.value = [
+                ...selectedIds.value,
+                id
+            ]
+
+            selectedId.value = id
+        }
     }
 
-    const removeItem = (id: number) => {
-        if (items.value.length <= 1) return
+    /* ---------- Generic element insertion ---------- */
 
-        const index = items.value.findIndex(i => i.id === id)
+    const addElement = (
+        factory: (id: number) => LabelElement
+    ) => {
+
+        if (
+            loading.value ||
+            !canAddElement.value
+        ) return
+
+        const id = nextId++
+
+        const element: LabelElement = {
+            ...factory(id),
+            id
+        }
+
+        elements.value.push(element)
+
+        selectItem(element.id)
+
+        return element.id
+    }
+
+    /* ---------- Text insertion ---------- */
+
+    const addItem = () => {
+
+        if (
+            loading.value ||
+            !canAddElement.value
+        ) return
+
+        const base =
+            selected.value ??
+            items.value.at(-1)
+
+        return addElement(id =>
+            createTextElement(id, {
+                x: base?.x ?? 20,
+
+                y: base
+                    ? clamp(
+                        Math.round(
+                            base.y +
+                            ptToDots(base.fontSize) * 1.3
+                        ),
+                        0,
+                        maxY
+                    )
+                    : 20,
+
+                font: base?.font ?? 'Univers',
+
+                fontSize: base?.fontSize ?? 12
+            })
+        )
+    }
+
+    /* ---------- Element removal ---------- */
+
+    const removeItem = (id: number) => {
+
+        if (
+            loading.value ||
+            elements.value.length <= 1
+        ) return
+
+        const index = elements.value.findIndex(
+            element => element.id === id
+        )
 
         if (index < 0) return
 
-        items.value.splice(index, 1)
+        elements.value.splice(index, 1)
+
+        delete boxes.value[id]
 
         if (!isSelected(id)) return
 
-        selectedIds.value = selectedIds.value.filter(
-            selected => selected !== id
-        )
+        selectedIds.value =
+            selectedIds.value.filter(
+                selected => selected !== id
+            )
 
         if (selectedIds.value.length === 0) {
-            const next = items.value[
-                Math.min(index, items.value.length - 1)
+
+            const next = elements.value[
+                Math.min(
+                    index,
+                    elements.value.length - 1
+                )
                 ]!
 
             selectItem(next.id)
+
         } else if (selectedId.value === id) {
-            selectedId.value = selectedIds.value.at(-1) ?? null
+
+            selectedId.value =
+                selectedIds.value.at(-1) ?? null
         }
     }
+
+    /* ---------- Grid configuration ---------- */
 
     const grid = reactive({
         cols: 2,
@@ -181,33 +366,88 @@ export function usePrintEditor() {
 
     const gridCount = computed(() =>
         Math.min(
-            clamp(Math.round(grid.cols) || 1, 1, 10) *
-            clamp(Math.round(grid.rows) || 1, 1, 10),
+            clamp(
+                Math.round(grid.cols) || 1,
+                1,
+                10
+            ) *
+            clamp(
+                Math.round(grid.rows) || 1,
+                1,
+                10
+            ),
             MAX_ITEMS
         )
     )
 
-    const fillGrid = () => {
-        const cols = clamp(Math.round(grid.cols) || 1, 1, 10)
-        const rows = clamp(Math.round(grid.rows) || 1, 1, 10)
-        const style = selected.value ?? items.value[0]
-        const pad = 20
+    /* ---------- Grid generation ---------- */
 
-        const next = Array.from({ length: gridCount.value }, (_, i) =>
-            newItem({
-                text: items.value[i]?.text ?? '',
-                x: Math.round(((i % cols) * LABEL_WIDTH) / cols) + pad,
-                y: Math.round((Math.floor(i / cols) * LABEL_HEIGHT) / rows) + pad,
-                font: style?.font ?? 'Univers',
-                fontSize: style?.fontSize ?? 12
-            })
+    const fillGrid = () => {
+
+        if (loading.value) return
+
+        if (hasUnsupportedElements.value) {
+
+            sentOk.value = false
+
+            error.value =
+                'Grid generation currently supports text elements only.'
+
+            return
+        }
+
+        const cols = clamp(
+            Math.round(grid.cols) || 1,
+            1,
+            10
         )
 
-        items.value = next
+        const rows = clamp(
+            Math.round(grid.rows) || 1,
+            1,
+            10
+        )
+
+        const style =
+            selected.value ??
+            items.value[0]
+
+        const pad = 20
+
+        const next = Array.from(
+            { length: gridCount.value },
+            (_, i) =>
+                newItem({
+                    text: items.value[i]?.text ?? '',
+
+                    x: Math.round(
+                        ((i % cols) * LABEL_WIDTH) / cols
+                    ) + pad,
+
+                    y: Math.round(
+                        (
+                            Math.floor(i / cols) *
+                            LABEL_HEIGHT
+                        ) / rows
+                    ) + pad,
+
+                    font: style?.font ?? 'Univers',
+
+                    fontSize: style?.fontSize ?? 12
+                })
+        )
+
+        elements.value = next
+
+        boxes.value = {}
+
         selectItem(next[0]!.id)
     }
 
+    /* ---------- Overflow validation ---------- */
+
     const overflows = (id: number) => {
+
         const box = boxes.value[id]
 
         if (!box) return false
@@ -222,30 +462,76 @@ export function usePrintEditor() {
         )
     }
 
+    /* ---------- Copies ---------- */
+
     const changeCopies = (delta: number) => {
-        copies.value = clamp((copies.value || 1) + delta, 1, 99)
+
+        copies.value = clamp(
+            (copies.value || 1) + delta,
+            1,
+            MAX_COPIES
+        )
     }
+
+    /* ---------- Reset document ---------- */
 
     const reset = () => {
-        items.value = [firstItem()]
-        selectItem(items.value[0]!.id)
+
+        if (loading.value) return
+
+        elements.value = [firstItem()]
+
+        boxes.value = {}
+
+        selectItem(elements.value[0]!.id)
+
         copies.value = 1
+
         sentOk.value = false
+
         error.value = null
     }
+
+    /* ---------- Reuse print job ---------- */
 
     const reuse = (entry: HistoryEntry) => {
-        items.value = entry.items.map(i => newItem(i))
+
+        if (
+            loading.value ||
+            entry.items.length === 0
+        ) return
+
+        elements.value = entry.items.map(
+            item => newItem(item)
+        )
+
+        boxes.value = {}
+
         copies.value = entry.copies
-        selectItem(items.value[0]!.id)
+
+        selectItem(elements.value[0]!.id)
+
         sentOk.value = false
+
         error.value = null
     }
 
+    /* ---------- Submit print job ---------- */
+
     const onSubmit = async () => {
+
+        if (loading.value) return
+
         sentOk.value = false
 
-        const sentItems = toRequestItems(items.value)
+        if (hasUnsupportedElements.value) {
+            error.value = unsupportedMessage
+            return
+        }
+
+        const sentItems =
+            toRequestItems(items.value)
+
         const sentCopies = copies.value
 
         const ok = await sendJob({
@@ -257,84 +543,109 @@ export function usePrintEditor() {
 
         history.value.unshift({
             id: Date.now(),
+
             items: sentItems,
+
             copies: sentCopies,
+
             ok,
-            time: new Date().toLocaleTimeString([], {
-                hour: '2-digit',
-                minute: '2-digit'
-            })
+
+            time: new Date().toLocaleTimeString(
+                [],
+                {
+                    hour: '2-digit',
+                    minute: '2-digit'
+                }
+            )
         })
 
-        history.value = history.value.slice(0, 5)
+        history.value =
+            history.value.slice(0, 5)
     }
 
-    const selectItem = (id: number, multiple = false) => {
-        if (!multiple) {
-            selectedIds.value = [id]
-            selectedId.value = id
-            return
-        }
-
-        if (isSelected(id)) {
-            selectedIds.value = selectedIds.value.filter(
-                selected => selected !== id
-            )
-
-            if (selectedId.value === id) {
-                selectedId.value = selectedIds.value.at(-1) ?? null
-            }
-        } else {
-            selectedIds.value = [...selectedIds.value, id]
-            selectedId.value = id
-        }
-    }
+    /* ---------- Bulk text update ---------- */
 
     const updateSelectedText = (text: string) => {
-        if (loading.value || !text.trim()) return
+
+        if (
+            loading.value ||
+            !text.trim()
+        ) return
 
         selectedItems.value.forEach(item => {
             item.text = text
         })
     }
 
+    /* ---------- Public editor API ---------- */
+
     return {
+
+        /* Document */
+
+        elements,
         items,
         copies,
+        label,
+
+        /* Capabilities */
+
+        canAddElement,
+        hasUnsupportedElements,
+
+        /* Selection */
+
         selectedId,
+        selectedIds,
+        selectedElement,
+        selectedElements,
         selected,
+        selectedItems,
         selectedIndex,
+        isSelected,
+        selectItem,
+
+        /* Print state */
+
         history,
-        boxes,
         loading,
         error,
         status,
-        label,
-        maxX,
-        maxY,
-        grid,
-        gridCount,
         endpoint,
         payload,
+
+        /* Geometry */
+
+        boxes,
+        maxX,
+        maxY,
         clamp,
         toMm,
         ptToDots,
         dirDegrees,
+        overflows,
+
+        /* Element management */
+
+        addElement,
         addItem,
         removeItem,
+
+        /* Grid */
+
+        grid,
+        gridCount,
         fillGrid,
-        overflows,
+
+        /* Actions */
+
         changeCopies,
         reset,
         reuse,
         onSubmit,
-        selectedIds,
-        selectedItems,
-        isSelected,
-        selectItem,
-        updateSelectedText,
+        updateSelectedText
     }
-
 }
 
-export type PrintEditor = ReturnType<typeof usePrintEditor>
+export type PrintEditor =
+    ReturnType<typeof usePrintEditor>
